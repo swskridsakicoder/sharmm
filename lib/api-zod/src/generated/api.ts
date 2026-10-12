@@ -334,6 +334,16 @@ export const GetTrackResponse = zod.object({
 
 
 /**
+ * @summary Delete a track owned by the current artist
+ */
+export const DeleteTrackParams = zod.object({
+  "trackId": zod.coerce.string()
+})
+
+export const DeleteTrackResponse = zod.void()
+
+
+/**
  * @summary Record a play and update listening history
  */
 export const RecordTrackPlayParams = zod.object({

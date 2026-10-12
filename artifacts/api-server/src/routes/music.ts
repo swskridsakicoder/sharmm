@@ -12,6 +12,7 @@ import {
   CreateTrackCommentParams,
   CreateTrackCommentResponse,
   CreateTrackResponse,
+  DeleteTrackParams,
   DeletePlaylistParams,
   GetArtistParams,
   GetArtistResponse,
@@ -65,7 +66,7 @@ import {
   tracksTable,
   usersTable,
 } from "@workspace/db";
-import { ObjectStorageService } from "../lib/objectStorage";
+import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { ObjectPermission } from "../lib/objectAcl";
 
 const router: IRouter = Router();
@@ -255,6 +256,77 @@ async function makeMediaPublic(
   return true;
 }
 
+async function removeUnreferencedTrackMedia(
+  request: Request,
+  ownerId: string,
+  objectPaths: Array<string | null>,
+): Promise<void> {
+  for (const objectPath of new Set(objectPaths.filter(Boolean))) {
+    if (!objectPath?.startsWith("/objects/uploads/")) continue;
+
+    const [upload] = await db
+      .select({ objectPath: mediaUploadsTable.objectPath })
+      .from(mediaUploadsTable)
+      .where(
+        and(
+          eq(mediaUploadsTable.objectPath, objectPath),
+          eq(mediaUploadsTable.ownerId, ownerId),
+        ),
+      )
+      .limit(1);
+    if (!upload) continue;
+
+    const [trackReference] = await db
+      .select({ id: tracksTable.id })
+      .from(tracksTable)
+      .where(
+        or(
+          eq(tracksTable.audioPath, objectPath),
+          eq(tracksTable.coverPath, objectPath),
+        ),
+      )
+      .limit(1);
+    const [artistReference] = await db
+      .select({ id: artistsTable.id })
+      .from(artistsTable)
+      .where(
+        or(
+          eq(artistsTable.avatarPath, objectPath),
+          eq(artistsTable.bannerPath, objectPath),
+        ),
+      )
+      .limit(1);
+    const [profileReference] = await db
+      .select({ userId: profilesTable.userId })
+      .from(profilesTable)
+      .where(eq(profilesTable.avatarPath, objectPath))
+      .limit(1);
+    if (trackReference || artistReference || profileReference) continue;
+
+    try {
+      const file = await objectStorage.getObjectEntityFile(objectPath);
+      await file.delete({ ignoreNotFound: true });
+    } catch (error) {
+      if (!(error instanceof ObjectNotFoundError)) {
+        request.log.warn(
+          { err: error, objectPath },
+          "Could not remove deleted track media from object storage",
+        );
+        continue;
+      }
+    }
+
+    await db
+      .delete(mediaUploadsTable)
+      .where(
+        and(
+          eq(mediaUploadsTable.objectPath, objectPath),
+          eq(mediaUploadsTable.ownerId, ownerId),
+        ),
+      );
+  }
+}
+
 router.get("/home", async (req: Request, res: Response): Promise<void> => {
   const [newReleases, popularTracks, risingArtists, genres] = await Promise.all(
     [
@@ -434,6 +506,47 @@ router.get("/tracks/:trackId", async (req: Request, res: Response): Promise<void
   }
   res.json(GetTrackResponse.parse(track));
 });
+
+router.delete(
+  "/tracks/:trackId",
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+
+    const params = DeleteTrackParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+
+    const [track] = await db
+      .select({
+        id: tracksTable.id,
+        audioPath: tracksTable.audioPath,
+        coverPath: tracksTable.coverPath,
+      })
+      .from(tracksTable)
+      .innerJoin(artistsTable, eq(tracksTable.artistId, artistsTable.id))
+      .where(
+        and(
+          eq(tracksTable.id, params.data.trackId),
+          eq(artistsTable.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!track) {
+      res.status(404).json({ error: "Track not found or not owned by you" });
+      return;
+    }
+
+    await db.delete(tracksTable).where(eq(tracksTable.id, track.id));
+    await removeUnreferencedTrackMedia(req, userId, [
+      track.audioPath,
+      track.coverPath,
+    ]);
+    res.sendStatus(204);
+  },
+);
 
 router.post(
   "/tracks/:trackId/play",

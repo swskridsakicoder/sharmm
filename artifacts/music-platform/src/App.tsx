@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Route, Switch, useLocation, useParams, Link, Router as WouterRouter } from 'wouter';
 import { useAuth } from '@workspace/replit-auth-web';
 import {
-  useGetHomeFeed, useSearchMusic, useListTracks, useCreateTrack, useGetTrack, useRecordTrackPlay,
+  useGetHomeFeed, useSearchMusic, useListTracks, useCreateTrack, useDeleteTrack, useGetTrack, useRecordTrackPlay,
   useAddFavorite, useRemoveFavorite, useListTrackComments, useCreateTrackComment, useListArtists,
   useCreateArtist, useGetArtist, useFollowArtist, useUnfollowArtist, useGetMyProfile, useUpdateMyProfile,
   useListFavorites, useListListeningHistory, useListPlaylists, useCreatePlaylist, useGetPlaylist,
@@ -23,8 +23,8 @@ import {
 } from 'lucide-react';
 
 const queryClient = new QueryClient();
-type PlayerState = { track: Track | null; playing: boolean; currentTime: number; duration: number; play: (track: Track) => void; toggle: () => void };
-const PlayerContext = createContext<PlayerState>({ track: null, playing: false, currentTime: 0, duration: 0, play: () => {}, toggle: () => {} });
+type PlayerState = { track: Track | null; playing: boolean; currentTime: number; duration: number; play: (track: Track) => void; toggle: () => void; stop: () => void };
+const PlayerContext = createContext<PlayerState>({ track: null, playing: false, currentTime: 0, duration: 0, play: () => {}, toggle: () => {}, stop: () => {} });
 const storageUrl = (path?: string | null) => path ? `/api/storage${path.startsWith('/') ? path : `/${path}`}` : '';
 const fmtTime = (s?: number | null) => s == null || !Number.isFinite(s) ? '—' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const count = (n?: number) => new Intl.NumberFormat('ru-RU', { notation: n && n > 9999 ? 'compact' : 'standard' }).format(n || 0);
@@ -42,6 +42,7 @@ function AppContent() {
   const client=useQueryClient();
   const play = (track: Track) => { if(activeTrack?.id!==track.id){setCurrentTime(0);setDuration(track.durationSeconds||0);}setActiveTrack(track); setPlaying(true); record.mutate({trackId:track.id},{onSuccess:()=>void client.invalidateQueries({queryKey:getListListeningHistoryQueryKey()})}); };
   const toggle = () => setPlaying(v => !v);
+  const stop = () => { setPlaying(false); setActiveTrack(null); setCurrentTime(0); setDuration(0); };
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !activeTrack) return;
@@ -49,7 +50,7 @@ function AppContent() {
     else audio.pause();
   }, [activeTrack, playing]);
   return <>
-    <PlayerContext.Provider value={{ track: activeTrack, playing, currentTime, duration, play, toggle }}>
+    <PlayerContext.Provider value={{ track: activeTrack, playing, currentTime, duration, play, toggle, stop }}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <RoutedErrorBoundary><AppShell>
           <Switch>
@@ -189,14 +190,14 @@ function TrackTile({track,index=0}:{track:Track;index?:number}) {
     <Link href={`/artists/${track.artistSlug}`} className="mt-1 block truncate text-xs text-muted-foreground hover:text-foreground" data-testid={`link-artist-${track.artistSlug}`}>{track.artistName}</Link>
   </article>;
 }
-function TrackList({title,caption,tracks,remove}:{title:string;caption?:string;tracks:Track[];remove?:(id:string)=>void}) {
+function TrackList({title,caption,tracks,remove,removeLabel='Убрать из списка',removeIcon,removeDisabled=false}:{title:string;caption?:string;tracks:Track[];remove?:(id:string)=>void;removeLabel?:string;removeIcon?:ReactNode;removeDisabled?:boolean}) {
   const player=useContext(PlayerContext);
   return <section><SectionTitle title={title} caption={caption}/>{tracks.length?<div className="divide-y divide-border/80 border-y border-border">{tracks.map((t,i)=><div key={t.id} className="group flex items-center gap-3 py-3" data-testid={`row-track-${t.id}`}>
     <span className="hidden w-5 text-right font-mono text-[10px] text-muted-foreground sm:block">{String(i+1).padStart(2,'0')}</span>
     <button onClick={()=>player.play(t)} className="relative shrink-0" aria-label={`Слушать ${t.title}`} data-testid={`button-list-play-${t.id}`}><Cover path={t.coverPath} title={t.title} size="sm"/><span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100"><Play size={14} fill="currentColor"/></span></button>
     <div className="min-w-0 flex-1"><Link href={`/tracks/${t.id}`} className="block truncate text-sm font-semibold hover:text-primary">{t.title}</Link><Link href={`/artists/${t.artistSlug}`} className="mt-1 block truncate text-xs text-muted-foreground">{t.artistName}</Link></div>
     <span className="hidden w-32 truncate text-xs text-muted-foreground md:block">{t.albumTitle||t.genre||'Сингл'}</span><span className="hidden font-mono text-[10px] text-muted-foreground sm:block">{fmtTime(t.durationSeconds)}</span>
-    {remove?<button onClick={()=>remove(t.id)} className="rounded p-2 text-muted-foreground hover:text-destructive" aria-label="Убрать из списка"><X size={15}/></button>:<FavoriteButton track={t}/>}
+    {remove?<button onClick={()=>remove(t.id)} disabled={removeDisabled} className="rounded p-2 text-muted-foreground hover:text-destructive disabled:cursor-wait disabled:opacity-40" aria-label={removeLabel} data-testid={`button-remove-track-${t.id}`}>{removeIcon||<X size={15}/>}</button>:<FavoriteButton track={t}/>}
   </div>)}</div>:<Empty title="Здесь пока пусто" body="Как только появятся подходящие треки, они будут здесь."/>}</section>;
 }
 function FavoriteButton({track}:{track:Track}) {
@@ -326,6 +327,7 @@ function StudioPage() {
   const auth=useAuth(); const client=useQueryClient();
   const artists=useListArtists();
   const createArtist=useCreateArtist(); const createTrack=useCreateTrack(); const uploadUrl=useRequestUploadUrl();
+  const deleteTrack=useDeleteTrack(); const player=useContext(PlayerContext);
   const [artistName,setArtistName]=useState(''); const [bio,setBio]=useState('');
   const [trackTitle,setTrackTitle]=useState(''); const [album,setAlbum]=useState(''); const [genre,setGenre]=useState('');
   const [audioFile,setAudioFile]=useState<File|null>(null); const [coverFile,setCoverFile]=useState<File|null>(null);
@@ -333,9 +335,11 @@ function StudioPage() {
   const [audioPath,setAudioPath]=useState(''); const [coverPath,setCoverPath]=useState('');
   const me=auth.user?.id;
   const ownArtist=artists.data?.find(a=>a.userId===me);
+  const artistDetail=useGetArtist(ownArtist?.slug||'',{query:{queryKey:getGetArtistQueryKey(ownArtist?.slug||''),enabled:!!ownArtist?.slug}});
   const upload=async(file:File)=>{const signed=await uploadUrl.mutateAsync({data:{name:file.name,size:file.size,contentType:file.type||'application/octet-stream'}});const response=await fetch(signed.uploadURL,{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});if(!response.ok)throw new Error('upload failed');return signed.objectPath;};
   const createArtistProfile=(e:FormEvent)=>{e.preventDefault();createArtist.mutate({data:{name:artistName.trim(),bio:bio.trim()||null}},{onSuccess:()=>{setMessage('Профиль артиста опубликован.');void client.invalidateQueries({queryKey:getListArtistsQueryKey()});}});};
   const publish=async(e:FormEvent)=>{e.preventDefault();if(!audioFile||!trackTitle.trim())return;setUploading(true);setMessage('');try{const path=audioPath||await upload(audioFile);const image=coverFile?(coverPath||await upload(coverFile)):coverPath;setAudioPath(path);setCoverPath(image);createTrack.mutate({data:{title:trackTitle.trim(),audioPath:path,coverPath:image||null,albumTitle:album.trim()||null,genre:genre.trim()||null}},{onSuccess:()=>{setMessage('Трек опубликован. Он уже доступен слушателям.');setAudioFile(null);setCoverFile(null);setAudioPath('');setCoverPath('');void client.invalidateQueries({queryKey:getGetHomeFeedQueryKey()});void client.invalidateQueries({queryKey:getListTracksQueryKey({page:1,limit:30})});if(ownArtist){void client.invalidateQueries({queryKey:getGetArtistQueryKey(ownArtist.slug)});void client.invalidateQueries({queryKey:getListArtistsQueryKey()});}},onError:()=>setMessage('Не удалось опубликовать трек. Проверьте данные и попробуйте снова.')});}catch{setMessage('Не удалось загрузить файл. Попробуйте ещё раз.');}finally{setUploading(false);}};
+  const removeOwnedTrack=(trackId:string)=>{const track=artistDetail.data?.tracks.find(item=>item.id===trackId);if(!track||!ownArtist||deleteTrack.isPending)return;if(!window.confirm(`Удалить «${track.title}» навсегда? Трек исчезнет из каталога, а комментарии, история, избранное и плейлисты с ним будут удалены.`))return;deleteTrack.mutate({trackId},{onSuccess:()=>{if(player.track?.id===trackId)player.stop();setMessage('Трек удалён.');void client.invalidateQueries();}});};
   if(auth.isLoading)return <AuthSkeleton eyebrow="Для авторов" title="Студия"/>;
   if(!auth.isAuthenticated)return <div className="mx-auto max-w-[1000px] px-5 py-12 sm:px-10 lg:py-20"><p className="mb-4 font-mono text-[10px] uppercase tracking-[.2em] text-primary">пространство артиста</p><h1 className="max-w-2xl font-display text-5xl font-semibold tracking-[-.06em] sm:text-7xl">Ваша музыка<br/>может звучать дальше.</h1><p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">Войдите, чтобы создать профиль артиста и публиковать записи.</p><button onClick={auth.login} className="primary-button mt-8" data-testid="button-studio-login">Log in <ArrowUpRight size={15}/></button></div>;
   return <div className="mx-auto max-w-[1100px] px-5 py-9 sm:px-8 lg:px-12 lg:py-12"><PageHead eyebrow="Для авторов" title="Студия" description="Публикуйте музыку и рассказывайте о себе. Только то, что вы хотите показать."/>
@@ -351,6 +355,10 @@ function StudioPage() {
         {!ownArtist&&<p className="text-xs text-muted-foreground">Сначала создайте профиль артиста.</p>}
       </form>
     </section>
+    {ownArtist&&<section className="mt-14 max-w-3xl" data-testid="section-owned-releases">
+      {artistDetail.isLoading?<div className="h-40 animate-pulse bg-white/[.03]"/>:artistDetail.isError?<QueryState loading={false} error onRetry={()=>void artistDetail.refetch()}/>:<TrackList title="Ваши релизы" caption={ownArtist.name} tracks={artistDetail.data?.tracks||[]} remove={removeOwnedTrack} removeLabel="Удалить трек" removeIcon={<Trash2 size={15}/>} removeDisabled={deleteTrack.isPending}/>}
+      {deleteTrack.isError&&<p className="mt-3 text-xs text-destructive" role="alert">Не удалось удалить трек. Обновите страницу и попробуйте ещё раз.</p>}
+    </section>}
   </div>;
 }
 function FilePick({label,accept,file,setFile,testId}:{label:string;accept:string;file:File|null;setFile:(f:File|null)=>void;testId:string}) {
@@ -359,6 +367,8 @@ function FilePick({label,accept,file,setFile,testId}:{label:string;accept:string
 
 function ProfilePage() {
   const auth=useAuth(); const client=useQueryClient(); const q=useGetMyProfile({query:{queryKey:getGetMyProfileQueryKey(),enabled:auth.isAuthenticated}});
+  const artists=useListArtists({query:{queryKey:getListArtistsQueryKey(),enabled:auth.isAuthenticated}});
+  const linkedArtist=artists.data?.find(a=>a.userId===auth.user?.id);
   const update=useUpdateMyProfile(); const [displayName,setDisplayName]=useState(''); const [handle,setHandle]=useState(''); const [bio,setBio]=useState(''); const [isPublic,setIsPublic]=useState(true); const [avatarPath,setAvatarPath]=useState('');
   const [initialized,setInitialized]=useState(false); const uploadUrl=useRequestUploadUrl(); const [avatarFile,setAvatarFile]=useState<File|null>(null); const [uploading,setUploading]=useState(false);
   useEffect(()=>{if(q.data&&!initialized){setDisplayName(q.data.displayName);setHandle(q.data.handle);setBio(q.data.bio||'');setIsPublic(q.data.isPublic);setAvatarPath(q.data.avatarPath||'');setInitialized(true);}},[q.data,initialized]);
@@ -375,6 +385,16 @@ function ProfilePage() {
       <button type="button" onClick={()=>setIsPublic(v=>!v)} className="flex w-full items-center gap-3 border-y border-border py-4 text-left" data-testid="button-profile-privacy"><span className={`grid h-9 w-9 place-items-center rounded-full ${isPublic?'bg-primary/10 text-primary':'bg-white/[.04] text-muted-foreground'}`}>{isPublic?<Eye size={16}/>:<EyeOff size={16}/>}</span><span className="flex-1"><span className="block text-sm font-semibold">{isPublic?'Публичный профиль':'Приватный профиль'}</span><span className="mt-1 block text-xs text-muted-foreground">{isPublic?'Страница доступна другим слушателям.':'Страница скрыта от других слушателей.'}</span></span><span className={`h-5 w-9 rounded-full p-0.5 ${isPublic?'bg-primary':'bg-muted'}`}><span className={`block h-4 w-4 rounded-full bg-foreground transition-transform ${isPublic?'translate-x-4':'translate-x-0'}`}/></span></button>
       <div className="flex flex-wrap items-center gap-4"><button disabled={uploading||update.isPending} className="primary-button" data-testid="button-save-profile">{uploading?'Сохраняем…':update.isPending?'Сохраняем…':'Сохранить изменения'} <Check size={15}/></button>{update.isSuccess&&<span className="text-xs text-[#8fc9a3]">Изменения сохранены</span>}{update.isError&&<span className="text-xs text-destructive">Не удалось сохранить изменения.</span>}</div>
     </form>}
+    <section className="mt-14 max-w-2xl border-t border-border pt-7" data-testid="section-linked-artist">
+      <p className="font-mono text-[10px] uppercase tracking-[.18em] text-primary">Аккаунт артиста</p>
+      <h2 className="mt-2 font-display text-2xl font-semibold">Профиль артиста</h2>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Профиль артиста привязан к вашему аккаунту и управляется из той же студии.</p>
+      {artists.isLoading?<div className="mt-5 h-16 animate-pulse bg-white/[.03]"/>:artists.isError?<div className="mt-4"><QueryState loading={false} error onRetry={()=>void artists.refetch()}/></div>:linkedArtist?<Link href={`/artists/${linkedArtist.slug}`} className="mt-5 flex items-center gap-4 border border-border bg-card/50 p-4 transition-colors hover:border-primary/40" data-testid="link-linked-artist">
+        <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-white/[.04] font-display text-xl text-primary">{linkedArtist.avatarPath?<img src={storageUrl(linkedArtist.avatarPath)} alt="" className="h-full w-full object-cover"/>:linkedArtist.name.slice(0,1)}</div>
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{linkedArtist.name}</span><span className="mt-1 block text-xs text-muted-foreground">@{linkedArtist.slug} · {linkedArtist.trackCount} релизов</span></span>
+        <span className="text-xs font-semibold text-primary">Открыть <ArrowUpRight size={13} className="inline"/></span>
+      </Link>:<div className="mt-5 border border-dashed border-border p-4"><p className="text-sm font-semibold">Профиль артиста ещё не создан</p><p className="mt-1 text-xs text-muted-foreground">Создайте его, чтобы выпускать музыку и связать её с этим аккаунтом.</p><Link href="/studio" className="primary-button mt-4" data-testid="link-create-artist">Создать профиль артиста <ArrowUpRight size={14}/></Link></div>}
+    </section>
     <div className="mt-14 border-t border-border pt-6"><button onClick={auth.logout} className="text-xs text-muted-foreground hover:text-foreground" data-testid="button-profile-logout">Log out</button></div>
   </div>;
 }

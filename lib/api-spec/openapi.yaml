@@ -208,6 +208,19 @@ paths:
                 $ref: "#/components/schemas/Track"
         "404":
           description: Track not found.
+    delete:
+      operationId: deleteTrack
+      tags: [discovery]
+      summary: Delete a track owned by the current artist
+      parameters:
+        - $ref: "#/components/parameters/TrackId"
+      responses:
+        "204":
+          description: Track deleted.
+        "401":
+          description: Sign-in required.
+        "404":
+          description: Track not found or not owned by the current artist.
   /tracks/{trackId}/play:
     post:
       operationId: recordTrackPlay

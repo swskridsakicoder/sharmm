@@ -1048,6 +1048,80 @@ export function useGetTrack<TData = Awaited<ReturnType<typeof getTrack>>, TError
 
 
 
+export const getDeleteTrackUrl = (trackId: string,) => {
+
+
+
+
+  return `/api/tracks/${trackId}`
+}
+
+/**
+ * @summary Delete a track owned by the current artist
+ */
+export const deleteTrack = async (trackId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteTrackUrl(trackId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteTrackMutationKey = () => ['deleteTrack'] as const;
+
+export const getDeleteTrackMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTrack>>, TError,DeleteTrackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTrack>>, TError,DeleteTrackMutationVariables, TContext> => {
+
+const mutationKey = getDeleteTrackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTrack>>, DeleteTrackMutationVariables> = (props) => {
+          const {trackId} = props ?? {};
+
+          return  deleteTrack(trackId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTrackMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTrack>>>
+
+    export type DeleteTrackMutationError = ErrorType<void>
+    export type DeleteTrackMutationVariables = {trackId: string}
+
+    /**
+ * @summary Delete a track owned by the current artist
+ */
+export const useDeleteTrack = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTrack>>, TError,DeleteTrackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTrack>>,
+        TError,
+        DeleteTrackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteTrackMutationOptions(options));
+    }
+
 export const getRecordTrackPlayUrl = (trackId: string,) => {
 
 
