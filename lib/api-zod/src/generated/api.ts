@@ -106,6 +106,7 @@ export const GetHomeFeedResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -123,6 +124,7 @@ export const GetHomeFeedResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -152,6 +154,7 @@ export const GetHomeFeedResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -185,6 +188,7 @@ export const SearchMusicResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -250,6 +254,7 @@ export const ListTracksResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -272,6 +277,8 @@ export const createTrackBodyAlbumTitleMax = 160;
 
 export const createTrackBodyGenreMax = 60;
 
+export const createTrackBodyLyricsMax = 30000;
+
 export const createTrackBodyTagsItemMax = 40;
 
 export const createTrackBodyTagsMax = 8;
@@ -285,6 +292,7 @@ export const CreateTrackBody = zod.object({
   "durationSeconds": zod.number().int().min(1).nullish(),
   "albumTitle": zod.string().max(createTrackBodyAlbumTitleMax).nullish(),
   "genre": zod.string().max(createTrackBodyGenreMax).nullish(),
+  "lyrics": zod.string().max(createTrackBodyLyricsMax).nullish(),
   "tags": zod.array(zod.string().max(createTrackBodyTagsItemMax)).max(createTrackBodyTagsMax).optional()
 })
 
@@ -299,6 +307,7 @@ export const CreateTrackResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -325,6 +334,7 @@ export const GetTrackResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -341,6 +351,41 @@ export const DeleteTrackParams = zod.object({
 })
 
 export const DeleteTrackResponse = zod.void()
+
+
+/**
+ * @summary Add or replace lyrics on an owned track
+ */
+export const UpdateTrackLyricsParams = zod.object({
+  "trackId": zod.coerce.string()
+})
+
+export const updateTrackLyricsBodyLyricsMax = 30000;
+
+
+
+export const UpdateTrackLyricsBody = zod.object({
+  "lyrics": zod.string().max(updateTrackLyricsBodyLyricsMax).nullable()
+})
+
+export const UpdateTrackLyricsResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "artistId": zod.string(),
+  "artistName": zod.string(),
+  "artistSlug": zod.string(),
+  "audioPath": zod.string(),
+  "coverPath": zod.string().nullable(),
+  "durationSeconds": zod.number().int().nullable(),
+  "albumTitle": zod.string().nullable(),
+  "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
+  "tags": zod.array(zod.string()),
+  "publishedAt": zod.coerce.date(),
+  "playCount": zod.number().int(),
+  "likeCount": zod.number().int(),
+  "ownerId": zod.string()
+})
 
 
 /**
@@ -495,6 +540,7 @@ export const GetArtistResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -503,6 +549,12 @@ export const GetArtistResponse = zod.object({
 })),
   "isFollowing": zod.boolean()
 })
+
+
+/**
+ * @summary Delete the current user's artist profile and releases
+ */
+export const DeleteArtistResponse = zod.void()
 
 
 /**
@@ -582,6 +634,7 @@ export const ListFavoritesResponseItem = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -605,6 +658,7 @@ export const ListListeningHistoryResponseItem = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),
@@ -689,6 +743,7 @@ export const GetPlaylistResponse = zod.object({
   "durationSeconds": zod.number().int().nullable(),
   "albumTitle": zod.string().nullable(),
   "genre": zod.string().nullable(),
+  "lyrics": zod.string().nullable(),
   "tags": zod.array(zod.string()),
   "publishedAt": zod.coerce.date(),
   "playCount": zod.number().int(),

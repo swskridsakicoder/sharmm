@@ -32,6 +32,7 @@ export * from './searchMusicParams';
 export * from './searchResults';
 export * from './track';
 export * from './trackInput';
+export * from './trackLyricsUpdate';
 export * from './trackPage';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';

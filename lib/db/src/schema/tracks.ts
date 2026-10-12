@@ -26,6 +26,7 @@ export const tracksTable = pgTable(
     durationSeconds: integer("duration_seconds"),
     albumTitle: varchar("album_title", { length: 160 }),
     genre: varchar("genre", { length: 60 }),
+    lyrics: text("lyrics"),
     tags: jsonb("tags").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     publishedAt: timestamp("published_at", { withTimezone: true })
       .notNull()

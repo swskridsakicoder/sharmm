@@ -21,6 +21,8 @@ export interface Track {
   albumTitle: string | null;
   /** @nullable */
   genre: string | null;
+  /** @nullable */
+  lyrics: string | null;
   tags: string[];
   publishedAt: Date;
   playCount: number;

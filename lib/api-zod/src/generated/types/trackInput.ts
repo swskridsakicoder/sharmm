@@ -32,6 +32,11 @@ export interface TrackInput {
      */
   genre?: string | null;
   /**
+     * @maxLength 30000
+     * @nullable
+     */
+  lyrics?: string | null;
+  /**
      * @maxItems 8
      * @items.maxLength 40
      */

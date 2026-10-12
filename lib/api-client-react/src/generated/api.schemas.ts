@@ -66,6 +66,8 @@ export interface Track {
   albumTitle: string | null;
   /** @nullable */
   genre: string | null;
+  /** @nullable */
+  lyrics: string | null;
   tags: string[];
   publishedAt: string;
   playCount: number;
@@ -105,10 +107,23 @@ export interface TrackInput {
      */
   genre?: string | null;
   /**
+     * @maxLength 30000
+     * @nullable
+     */
+  lyrics?: string | null;
+  /**
      * @maxItems 8
      * @items.maxLength 40
      */
   tags?: string[];
+}
+
+export interface TrackLyricsUpdate {
+  /**
+     * @maxLength 30000
+     * @nullable
+     */
+  lyrics: string | null;
 }
 
 export interface Artist {

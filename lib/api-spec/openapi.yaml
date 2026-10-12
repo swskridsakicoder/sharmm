@@ -221,6 +221,30 @@ paths:
           description: Sign-in required.
         "404":
           description: Track not found or not owned by the current artist.
+  /tracks/{trackId}/lyrics:
+    put:
+      operationId: updateTrackLyrics
+      tags: [discovery]
+      summary: Add or replace lyrics on an owned track
+      parameters:
+        - $ref: "#/components/parameters/TrackId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackLyricsUpdate"
+      responses:
+        "200":
+          description: Track lyrics updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Track"
+        "401":
+          description: Sign-in required.
+        "404":
+          description: Track not found or not owned by the current artist.
   /tracks/{trackId}/play:
     post:
       operationId: recordTrackPlay
@@ -337,6 +361,18 @@ paths:
                 $ref: "#/components/schemas/ArtistDetail"
         "404":
           description: Artist not found.
+  /artists/me:
+    delete:
+      operationId: deleteArtist
+      tags: [discovery]
+      summary: Delete the current user's artist profile and releases
+      responses:
+        "204":
+          description: Artist profile and releases deleted.
+        "401":
+          description: Sign-in required.
+        "404":
+          description: Artist not found or not owned by the current user.
   /artists/{artistId}/follow:
     put:
       operationId: followArtist
@@ -619,7 +655,7 @@ components:
         error: { type: string }
     Track:
       type: object
-      required: [id, title, artistId, artistName, artistSlug, audioPath, coverPath, durationSeconds, albumTitle, genre, tags, publishedAt, playCount, likeCount, ownerId]
+      required: [id, title, artistId, artistName, artistSlug, audioPath, coverPath, durationSeconds, albumTitle, genre, lyrics, tags, publishedAt, playCount, likeCount, ownerId]
       properties:
         id: { type: string }
         title: { type: string }
@@ -631,6 +667,7 @@ components:
         durationSeconds: { type: [integer, "null"] }
         albumTitle: { type: [string, "null"] }
         genre: { type: [string, "null"] }
+        lyrics: { type: [string, "null"] }
         tags:
           type: array
           items: { type: string }
@@ -657,10 +694,16 @@ components:
         durationSeconds: { type: [integer, "null"], minimum: 1 }
         albumTitle: { type: [string, "null"], maxLength: 160 }
         genre: { type: [string, "null"], maxLength: 60 }
+        lyrics: { type: [string, "null"], maxLength: 30000 }
         tags:
           type: array
           maxItems: 8
           items: { type: string, maxLength: 40 }
+    TrackLyricsUpdate:
+      type: object
+      required: [lyrics]
+      properties:
+        lyrics: { type: [string, "null"], maxLength: 30000 }
     Artist:
       type: object
       required: [id, userId, name, slug, bio, avatarPath, bannerPath, verified, followerCount, trackCount]

@@ -44,6 +44,7 @@ import type {
   SearchResults,
   Track,
   TrackInput,
+  TrackLyricsUpdate,
   TrackPage,
   UploadUrlRequest,
   UploadUrlResponse,
@@ -1122,6 +1123,95 @@ export const useDeleteTrack = <TError = ErrorType<void>,
       return useMutation(getDeleteTrackMutationOptions(options));
     }
 
+export const getUpdateTrackLyricsUrl = (trackId: string,) => {
+
+
+
+
+  return `/api/tracks/${trackId}/lyrics`
+}
+
+/**
+ * @summary Add or replace lyrics on an owned track
+ */
+export const updateTrackLyrics = async (trackId: string,
+    trackLyricsUpdate: TrackLyricsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Track> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Track>(getUpdateTrackLyricsUrl(trackId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(trackLyricsUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateTrackLyricsMutationKey = () => ['updateTrackLyrics'] as const;
+
+export const getUpdateTrackLyricsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTrackLyrics>>, TError,UpdateTrackLyricsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTrackLyrics>>, TError,UpdateTrackLyricsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateTrackLyricsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTrackLyrics>>, UpdateTrackLyricsMutationVariables> = (props) => {
+          const {trackId,data} = props ?? {};
+
+          return  updateTrackLyrics(trackId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTrackLyricsMutationResult = NonNullable<Awaited<ReturnType<typeof updateTrackLyrics>>>
+    export type UpdateTrackLyricsMutationBody = BodyType<TrackLyricsUpdate>
+    export type UpdateTrackLyricsMutationError = ErrorType<void>
+    export type UpdateTrackLyricsMutationVariables = {trackId: string;data: BodyType<TrackLyricsUpdate>}
+
+    /**
+ * @summary Add or replace lyrics on an owned track
+ */
+export const useUpdateTrackLyrics = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTrackLyrics>>, TError,UpdateTrackLyricsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTrackLyrics>>,
+        TError,
+        UpdateTrackLyricsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateTrackLyricsMutationOptions(options));
+    }
+
 export const getRecordTrackPlayUrl = (trackId: string,) => {
 
 
@@ -1751,6 +1841,80 @@ export function useGetArtist<TData = Awaited<ReturnType<typeof getArtist>>, TErr
 
 
 
+
+export const getDeleteArtistUrl = () => {
+
+
+
+
+  return `/api/artists/me`
+}
+
+/**
+ * @summary Delete the current user's artist profile and releases
+ */
+export const deleteArtist = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteArtistUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteArtistMutationKey = () => ['deleteArtist'] as const;
+
+export const getDeleteArtistMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteArtist>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteArtist>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteArtistMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteArtist>>, void> = () => {
+
+
+          return  deleteArtist(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteArtistMutationResult = NonNullable<Awaited<ReturnType<typeof deleteArtist>>>
+
+    export type DeleteArtistMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Delete the current user's artist profile and releases
+ */
+export const useDeleteArtist = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteArtist>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteArtist>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteArtistMutationOptions(options));
+    }
 
 export const getFollowArtistUrl = (artistId: string,) => {
 

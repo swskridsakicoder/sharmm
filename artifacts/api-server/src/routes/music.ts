@@ -39,6 +39,9 @@ import {
   TrackInput,
   UpdateMyProfileBody,
   UpdateMyProfileResponse,
+  UpdateTrackLyricsBody,
+  UpdateTrackLyricsParams,
+  UpdateTrackLyricsResponse,
 } from "@workspace/api-zod";
 import {
   and,
@@ -93,6 +96,7 @@ function asTrackSelection() {
       durationSeconds: tracksTable.durationSeconds,
       albumTitle: tracksTable.albumTitle,
       genre: tracksTable.genre,
+      lyrics: tracksTable.lyrics,
       tags: tracksTable.tags,
       publishedAt: tracksTable.publishedAt,
       playCount: tracksTable.playCount,
@@ -256,7 +260,7 @@ async function makeMediaPublic(
   return true;
 }
 
-async function removeUnreferencedTrackMedia(
+async function removeUnreferencedMedia(
   request: Request,
   ownerId: string,
   objectPaths: Array<string | null>,
@@ -482,6 +486,7 @@ router.post("/tracks", async (req: Request, res: Response): Promise<void> => {
       durationSeconds: input.durationSeconds ?? null,
       albumTitle: input.albumTitle?.trim() || null,
       genre: input.genre?.trim() || null,
+      lyrics: input.lyrics?.trim() || null,
       tags: input.tags ?? [],
     })
     .returning();
@@ -506,6 +511,50 @@ router.get("/tracks/:trackId", async (req: Request, res: Response): Promise<void
   }
   res.json(GetTrackResponse.parse(track));
 });
+
+router.put(
+  "/tracks/:trackId/lyrics",
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+
+    const params = UpdateTrackLyricsParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    const body = UpdateTrackLyricsBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+
+    const [ownedTrack] = await db
+      .select({ id: tracksTable.id })
+      .from(tracksTable)
+      .innerJoin(artistsTable, eq(tracksTable.artistId, artistsTable.id))
+      .where(
+        and(
+          eq(tracksTable.id, params.data.trackId),
+          eq(artistsTable.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!ownedTrack) {
+      res.status(404).json({ error: "Track not found or not owned by you" });
+      return;
+    }
+
+    await db
+      .update(tracksTable)
+      .set({ lyrics: body.data.lyrics?.trim() || null })
+      .where(eq(tracksTable.id, ownedTrack.id));
+    const [track] = await asTrackSelection()
+      .where(eq(tracksTable.id, ownedTrack.id))
+      .limit(1);
+    res.json(UpdateTrackLyricsResponse.parse(track));
+  },
+);
 
 router.delete(
   "/tracks/:trackId",
@@ -540,7 +589,7 @@ router.delete(
     }
 
     await db.delete(tracksTable).where(eq(tracksTable.id, track.id));
-    await removeUnreferencedTrackMedia(req, userId, [
+    await removeUnreferencedMedia(req, userId, [
       track.audioPath,
       track.coverPath,
     ]);
@@ -778,6 +827,52 @@ router.post("/artists", async (req: Request, res: Response): Promise<void> => {
     }),
   );
 });
+
+router.delete(
+  "/artists/me",
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+
+    const [artist] = await db
+      .select({
+        id: artistsTable.id,
+        avatarPath: artistsTable.avatarPath,
+        bannerPath: artistsTable.bannerPath,
+      })
+      .from(artistsTable)
+      .where(eq(artistsTable.userId, userId))
+      .limit(1);
+    if (!artist) {
+      res.status(404).json({ error: "Artist not found or not owned by you" });
+      return;
+    }
+
+    const tracks = await db
+      .select({
+        audioPath: tracksTable.audioPath,
+        coverPath: tracksTable.coverPath,
+      })
+      .from(tracksTable)
+      .where(eq(tracksTable.artistId, artist.id));
+
+    const [deletedArtist] = await db
+      .delete(artistsTable)
+      .where(and(eq(artistsTable.id, artist.id), eq(artistsTable.userId, userId)))
+      .returning({ id: artistsTable.id });
+    if (!deletedArtist) {
+      res.status(404).json({ error: "Artist not found or not owned by you" });
+      return;
+    }
+
+    await removeUnreferencedMedia(req, userId, [
+      artist.avatarPath,
+      artist.bannerPath,
+      ...tracks.flatMap((track) => [track.audioPath, track.coverPath]),
+    ]);
+    res.sendStatus(204);
+  },
+);
 
 router.get(
   "/artists/:slug",
