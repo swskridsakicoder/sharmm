@@ -261,7 +261,35 @@ DOMAIN=tishe.example.com docker compose \
 - есть `HEALTHCHECK` на `/healthz` и `restart: unless-stopped`;
 - секреты передаются только через `--env-file`, в образ ничего не запекается.
 
+### Деплой на Fly.io
+
+Конфиг лежит в `fly.toml` (регион `fra`, `force_https`, health-check `/healthz`, volume `tishe_uploads` → `/data`). Порядок:
+
+```bash
+fly apps create tishe
+fly volumes create tishe_uploads --region fra --size 1 -a tishe
+fly postgres create --name tishe-db --region fra --initial-cluster-size 1 --password "$(openssl rand -hex 24)"
+fly postgres attach tishe-db -a tishe            # выставит DATABASE_URL
+fly secrets set SESSION_SECRET="$(openssl rand -hex 32)" PUBLIC_URL="https://tishe.fly.dev" -a tishe
+fly deploy --remote-only -a tishe --ha=false
+```
+
+Миграции и seed выполняются снаружи, через прокси к базе (в runtime-образе нет `drizzle-kit`):
+
+```bash
+fly proxy 15432:5432 -a tishe-db &
+DATABASE_URL="postgresql://tishe:<пароль>@127.0.0.1:15432/tishe" pnpm db:push
+DATABASE_URL="postgresql://tishe:<пароль>@127.0.0.1:15432/tishe" pnpm db:seed
+```
+
+Особенности, которые легко забыть:
+
+- volume монтируется как `root:root`, поэтому контейнер стартует от root, делает `chown` каталога `STORAGE_DIR` и через `setpriv` сбрасывает права на пользователя `node` (`deploy/docker-entrypoint.sh`);
+- машину Postgres нужно оставить постоянно включённой: `fly machine update <id> -a tishe-db --autostop=off --autostart`, иначе она останавливается после простоя и `/readyz` отвечает 503;
+- проверка после деплоя: `curl -f https://<app>.fly.dev/healthz`, `/readyz`, `/robots.txt`, `/sitemap.xml`.
+
 ---
+
 
 ## Ограничения и осознанные решения
 

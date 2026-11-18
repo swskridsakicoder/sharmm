@@ -12,7 +12,9 @@ export const sessionsTable = pgTable(
   "sessions",
   {
     sid: varchar("sid").primaryKey(),
-    userId: varchar("user_id").notNull(),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
     expire: timestamp("expire", { withTimezone: true }).notNull(),
     data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
   },
