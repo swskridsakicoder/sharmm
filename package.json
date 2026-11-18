@@ -17,6 +17,7 @@
     "db:push": "pnpm --filter @workspace/db run push",
     "db:seed": "pnpm --filter @workspace/db run seed",
     "db:studio": "pnpm --filter @workspace/db run studio",
+    "art": "node scripts/generate-seed-art.mjs",
     "test:smoke": "node artifacts/api-server/test/smoke.mjs"
   },
   "devDependencies": {

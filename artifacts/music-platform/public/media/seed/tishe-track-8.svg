@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-label="Океан внутри — Глубина">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04191f" />
+      <stop offset="1" stop-color="#0b2f3a" />
+    </linearGradient>
+    <radialGradient id="moon" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#e2f5f7" />
+      <stop offset="1" stop-color="#2b7b8a" stop-opacity="0.85" />
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="48" />
+    </filter>
+    
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer><feFuncA type="linear" slope="0.16" /></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="900" height="900" fill="url(#bg)" />
+  <rect x="0" y="520" width="900" height="2" fill="#e2f5f7" fill-opacity="0.5" /><circle cx="80" cy="634" r="3.006631266605109" fill="#e2f5f7" fill-opacity="0.29276895003858955" /><circle cx="80" cy="668" r="1.9003154679667205" fill="#e2f5f7" fill-opacity="0.20812212680466474" /><circle cx="124" cy="600" r="2.119058735575527" fill="#e2f5f7" fill-opacity="0.6074322792002931" /><circle cx="124" cy="634" r="3.0373494166415185" fill="#e2f5f7" fill-opacity="0.3840715485159308" /><circle cx="124" cy="668" r="3.176700054295361" fill="#e2f5f7" fill-opacity="0.6674439824884757" /><circle cx="124" cy="702" r="1.4048388110939412" fill="#e2f5f7" fill-opacity="0.6297106927260756" /><circle cx="124" cy="736" r="2.9837350067682564" fill="#e2f5f7" fill-opacity="0.2936286897631362" /><circle cx="168" cy="600" r="2.083441808214411" fill="#e2f5f7" fill-opacity="0.47798345661722125" /><circle cx="168" cy="668" r="2.1981068219523876" fill="#e2f5f7" fill-opacity="0.41742573590017856" /><circle cx="168" cy="736" r="1.8300913987215608" fill="#e2f5f7" fill-opacity="0.34177204365842045" /><circle cx="212" cy="634" r="2.973912340356037" fill="#e2f5f7" fill-opacity="0.6064593010116368" /><circle cx="212" cy="668" r="1.864014889113605" fill="#e2f5f7" fill-opacity="0.48006227070000024" /><circle cx="212" cy="736" r="2.9182038150727747" fill="#e2f5f7" fill-opacity="0.26394621159415693" /><circle cx="256" cy="634" r="2.3121994795277714" fill="#e2f5f7" fill-opacity="0.21766203192528338" /><circle cx="256" cy="736" r="2.2934022314380855" fill="#e2f5f7" fill-opacity="0.4706130084116012" /><circle cx="300" cy="634" r="2.530693737557158" fill="#e2f5f7" fill-opacity="0.482897133147344" /><circle cx="300" cy="668" r="2.641423910856247" fill="#e2f5f7" fill-opacity="0.5778167626587674" /><circle cx="300" cy="736" r="2.8010667601600288" fill="#e2f5f7" fill-opacity="0.3316327009117231" /><circle cx="344" cy="668" r="2.5445537760388106" fill="#e2f5f7" fill-opacity="0.4219398200977594" /><circle cx="344" cy="702" r="2.7770743099972606" fill="#e2f5f7" fill-opacity="0.48910292813088746" /><circle cx="388" cy="736" r="1.6155236499384045" fill="#e2f5f7" fill-opacity="0.5689822427695617" /><circle cx="432" cy="600" r="1.7789359705988317" fill="#e2f5f7" fill-opacity="0.20593982543796302" /><circle cx="432" cy="702" r="1.4809583133086561" fill="#e2f5f7" fill-opacity="0.35593956725206227" /><circle cx="432" cy="736" r="2.6653892359230666" fill="#e2f5f7" fill-opacity="0.37856866493821145" /><circle cx="476" cy="668" r="2.928314899839461" fill="#e2f5f7" fill-opacity="0.3065493415808305" /><circle cx="520" cy="600" r="3.1507407515775414" fill="#e2f5f7" fill-opacity="0.4151227660942823" /><circle cx="520" cy="634" r="1.9955012006685138" fill="#e2f5f7" fill-opacity="0.5502680858364328" /><circle cx="564" cy="668" r="2.2584743233397604" fill="#e2f5f7" fill-opacity="0.42166096267756076" /><circle cx="564" cy="702" r="3.126548496121541" fill="#e2f5f7" fill-opacity="0.6890080718323588" /><circle cx="564" cy="736" r="2.932283465284854" fill="#e2f5f7" fill-opacity="0.24443767305929215" /><circle cx="608" cy="634" r="2.161968360003084" fill="#e2f5f7" fill-opacity="0.6470434678951278" /><circle cx="652" cy="736" r="2.37534887380898" fill="#e2f5f7" fill-opacity="0.4803053454263136" /><circle cx="696" cy="600" r="2.7209679242689164" fill="#e2f5f7" fill-opacity="0.6886294635944068" /><circle cx="740" cy="600" r="1.7368878939189016" fill="#e2f5f7" fill-opacity="0.5184854752616956" /><circle cx="740" cy="668" r="3.0168824884109195" fill="#e2f5f7" fill-opacity="0.6302623715484514" /><circle cx="740" cy="736" r="3.107163667399436" fill="#e2f5f7" fill-opacity="0.26344455492217095" /><circle cx="784" cy="668" r="1.7336797586176544" fill="#e2f5f7" fill-opacity="0.6792042784392833" /><circle cx="828" cy="600" r="1.9503357077017425" fill="#e2f5f7" fill-opacity="0.4691068317508325" />
+  <rect width="900" height="900" filter="url(#grain)" opacity="0.5" />
+  <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" fill="#e2f5f7">
+    <text x="64" y="806" font-size="30" letter-spacing="6" fill-opacity="0.92">ОКЕАН ВНУТРИ</text>
+    <text x="64" y="850" font-size="22" letter-spacing="2" fill-opacity="0.55">Глубина</text>
+  </g>
+</svg>

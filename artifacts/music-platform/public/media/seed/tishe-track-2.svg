@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-label="Северный шум — Дом у леса">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1720" />
+      <stop offset="1" stop-color="#132b3a" />
+    </linearGradient>
+    <radialGradient id="moon" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#e9f1f4" />
+      <stop offset="1" stop-color="#3f7f96" stop-opacity="0.85" />
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="48" />
+    </filter>
+    
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer><feFuncA type="linear" slope="0.16" /></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="900" height="900" fill="url(#bg)" />
+  <path d="M-40 80 Q 402.69865293987095 -32.5317847635597 940 98.37474999018013" fill="none" stroke="#e9f1f4" stroke-opacity="0.43809443774167445" stroke-width="1.0986823504790664" stroke-linecap="round" /><path d="M-40 130 Q 292.1970312297344 -118.27238250058144 940 131.59319023834541" fill="none" stroke="#a8c6d2" stroke-opacity="0.18063521086238324" stroke-width="2.9678740021772683" stroke-linecap="round" /><path d="M-40 180 Q 326.250157346949 -94.01710694655776 940 193.55572872329503" fill="none" stroke="#a8c6d2" stroke-opacity="0.324351818501018" stroke-width="2.2100719921290874" stroke-linecap="round" /><path d="M-40 230 Q 375.9624736197293 -1.03180764708668 940 242.5423211674206" fill="none" stroke="#a8c6d2" stroke-opacity="0.3022323995269835" stroke-width="2.7042869604192674" stroke-linecap="round" /><path d="M-40 280 Q 316.3014500681311 140.25793905369937 940 282.7582375705242" fill="none" stroke="#e9f1f4" stroke-opacity="0.38474116005469117" stroke-width="2.668402844108641" stroke-linecap="round" /><path d="M-40 330 Q 255.76981369405985 191.2151530245319 940 359.4529049308039" fill="none" stroke="#a8c6d2" stroke-opacity="0.19661985588259995" stroke-width="1.909555843565613" stroke-linecap="round" /><path d="M-40 380 Q 241.60158338956535 219.60883025079966 940 383.42076662462205" fill="none" stroke="#a8c6d2" stroke-opacity="0.34647888198029253" stroke-width="2.5456575881689787" stroke-linecap="round" /><path d="M-40 430 Q 341.11343359574676 351.4008793560788 940 457.79043324058875" fill="none" stroke="#a8c6d2" stroke-opacity="0.23971830181777476" stroke-width="2.1810241560451686" stroke-linecap="round" /><path d="M-40 480 Q 282.55241301842034 342.397526698187 940 495.3739621024579" fill="none" stroke="#e9f1f4" stroke-opacity="0.3735063288966194" stroke-width="1.619513581506908" stroke-linecap="round" /><path d="M-40 530 Q 394.82733987271786 435.19668952096254 940 548.7672845390625" fill="none" stroke="#a8c6d2" stroke-opacity="0.27379422242753204" stroke-width="2.9927105312235653" stroke-linecap="round" /><path d="M-40 580 Q 255.6291455682367 413.39670641347766 940 587.6110845664516" fill="none" stroke="#a8c6d2" stroke-opacity="0.4362001205002889" stroke-width="2.1759742349386215" stroke-linecap="round" /><path d="M-40 630 Q 254.97732961550355 461.5898129856214 940 643.0187760922126" fill="none" stroke="#a8c6d2" stroke-opacity="0.21356929441913963" stroke-width="1.0040894015692174" stroke-linecap="round" /><path d="M-40 680 Q 372.00803936459124 467.83887579105794 940 684.3405411206186" fill="none" stroke="#e9f1f4" stroke-opacity="0.3229083683015779" stroke-width="2.48378383833915" stroke-linecap="round" /><path d="M-40 730 Q 294.2684153839946 475.7787838811055 940 742.1995957219042" fill="none" stroke="#a8c6d2" stroke-opacity="0.3515104175452143" stroke-width="2.657232264522463" stroke-linecap="round" /><path d="M-40 780 Q 316.3631726335734 609.2035781592131 940 803.5712240030989" fill="none" stroke="#a8c6d2" stroke-opacity="0.4471579739032313" stroke-width="1.6488777864724398" stroke-linecap="round" /><path d="M-40 830 Q 261.42551673576236 575.336961816065 940 838.3187284111045" fill="none" stroke="#a8c6d2" stroke-opacity="0.4449053295329213" stroke-width="2.42974118469283" stroke-linecap="round" />
+  <rect width="900" height="900" filter="url(#grain)" opacity="0.5" />
+  <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" fill="#e9f1f4">
+    <text x="64" y="806" font-size="30" letter-spacing="6" fill-opacity="0.92">СЕВЕРНЫЙ ШУМ</text>
+    <text x="64" y="850" font-size="22" letter-spacing="2" fill-opacity="0.55">Дом у леса</text>
+  </g>
+</svg>
