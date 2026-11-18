@@ -286,7 +286,8 @@ DATABASE_URL="postgresql://tishe:<пароль>@127.0.0.1:15432/tishe" pnpm db:s
 
 - volume монтируется как `root:root`, поэтому контейнер стартует от root, делает `chown` каталога `STORAGE_DIR` и через `setpriv` сбрасывает права на пользователя `node` (`deploy/docker-entrypoint.sh`);
 - машину Postgres нужно оставить постоянно включённой: `fly machine update <id> -a tishe-db --autostop=off --autostart`, иначе она останавливается после простоя и `/readyz` отвечает 503;
-- проверка после деплоя: `curl -f https://<app>.fly.dev/healthz`, `/readyz`, `/robots.txt`, `/sitemap.xml`.
+- проверка после деплоя: `curl -f https://<app>.fly.dev/healthz`, `/readyz`, `/robots.txt`, `/sitemap.xml`;
+- без привязанной карты Fly держит машины во «trial»-режиме и останавливает их через 5 минут простоя (`Trial machine stopping` в логах). Приложение и база поднимаются сами по первому запросу, но первый ответ после простоя занимает ~10 секунд; для постоянной работы нужна карта в биллинге.
 
 ---
 
