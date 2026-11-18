@@ -37,13 +37,16 @@ WORKDIR /app
 COPY --from=build /app/artifacts/api-server/dist ./artifacts/api-server/dist
 COPY --from=build /app/artifacts/music-platform/dist ./artifacts/music-platform/dist
 COPY --from=build /app/package.json ./package.json
+COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN mkdir -p /data && chown -R node:node /app /data
-USER node
+RUN mkdir -p /data && chown -R node:node /app /data \
+  && chmod +x /usr/local/bin/docker-entrypoint.sh
 VOLUME ["/data"]
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
+# The entrypoint starts as root to fix volume ownership, then re-execs as `node`.
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
