@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
+
 import authRouter from "./auth";
-import storageRouter from "./storage";
+import healthRouter from "./health";
 import musicRouter from "./music";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 

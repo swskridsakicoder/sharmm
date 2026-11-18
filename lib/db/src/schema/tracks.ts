@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import {
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
@@ -27,17 +26,25 @@ export const tracksTable = pgTable(
     albumTitle: varchar("album_title", { length: 160 }),
     genre: varchar("genre", { length: 60 }),
     lyrics: text("lyrics"),
-    tags: jsonb("tags").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     publishedAt: timestamp("published_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
     playCount: integer("play_count").notNull().default(0),
     likeCount: integer("like_count").notNull().default(0),
+    commentCount: integer("comment_count").notNull().default(0),
   },
   (table) => [
-    index("tracks_published_at_idx").on(table.publishedAt),
-    index("tracks_genre_idx").on(table.genre),
+    index("tracks_artist_published_idx").on(
+      table.artistId,
+      table.publishedAt,
+    ),
+    index("tracks_published_idx").on(table.publishedAt),
     index("tracks_play_count_idx").on(table.playCount),
+    index("tracks_genre_idx").on(table.genre),
   ],
 );
 

@@ -1,14 +1,21 @@
-import { defineConfig } from "drizzle-kit";
-import path from "path";
+import path from "node:path";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL, ensure the database is provisioned");
-}
+import { config } from "dotenv";
+import { defineConfig } from "drizzle-kit";
+
+// Root `.env` first, then a package-local `.env` may override it.
+config({ path: path.resolve(process.cwd(), "../../.env") });
+config({ path: path.resolve(process.cwd(), ".env"), override: true });
+
+const url =
+  process.env.DATABASE_URL ??
+  "postgresql://tishe:tishe@localhost:5432/tishe";
 
 export default defineConfig({
-  schema: path.join(__dirname, "./src/schema/index.ts"),
+  schema: "./src/schema/index.ts",
+  out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
+  dbCredentials: { url },
+  strict: true,
+  verbose: true,
 });

@@ -1,0 +1,6 @@
+# Caddy terminates TLS and forwards to the app container.
+# Used by deploy/docker-compose.caddy.yml together with docker-compose.prod.yml.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

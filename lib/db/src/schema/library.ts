@@ -11,8 +11,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { artistsTable } from "./artists";
-import { tracksTable } from "./tracks";
 import { usersTable } from "./auth";
+import { tracksTable } from "./tracks";
 
 export const trackFavoritesTable = pgTable(
   "track_favorites",
@@ -35,6 +35,10 @@ export const trackFavoritesTable = pgTable(
       table.userId,
       table.trackId,
     ),
+    index("track_favorites_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
   ],
 );
 
@@ -44,9 +48,9 @@ export const listeningHistoryTable = pgTable(
     id: varchar("id")
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    userId: varchar("user_id").references(() => usersTable.id, {
-      onDelete: "cascade",
-    }),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
     trackId: varchar("track_id")
       .notNull()
       .references(() => tracksTable.id, { onDelete: "cascade" }),
@@ -62,21 +66,28 @@ export const listeningHistoryTable = pgTable(
   ],
 );
 
-export const playlistsTable = pgTable("playlists", {
-  id: varchar("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  ownerId: varchar("owner_id")
-    .notNull()
-    .references(() => usersTable.id, { onDelete: "cascade" }),
-  name: varchar("name", { length: 100 }).notNull(),
-  description: text("description"),
-  coverPath: text("cover_path"),
-  isPublic: boolean("is_public").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const playlistsTable = pgTable(
+  "playlists",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    ownerId: varchar("owner_id")
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    description: text("description"),
+    isPublic: boolean("is_public").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("playlists_owner_idx").on(table.ownerId)],
+);
 
 export const playlistItemsTable = pgTable(
   "playlist_items",
@@ -128,5 +139,6 @@ export const artistFollowsTable = pgTable(
       table.userId,
       table.artistId,
     ),
+    index("artist_follows_artist_idx").on(table.artistId),
   ],
 );
