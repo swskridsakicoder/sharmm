@@ -15,7 +15,13 @@ await build({
   banner: {
     js: [
       "import { createRequire as __createRequire } from 'node:module';",
+      "import { dirname as __pathDirname } from 'node:path';",
+      "import { fileURLToPath as __fileURLToPath } from 'node:url';",
       "const require = __createRequire(import.meta.url);",
+      // pino's worker transport reads __dirname; without it the bundled ESM
+      // entry crashes when NODE_ENV is not production (i.e. `pnpm start`
+      // locally, where pino-pretty is enabled).
+      "const __dirname = __pathDirname(__fileURLToPath(import.meta.url));",
     ].join("\n"),
   },
   sourcemap: true,
