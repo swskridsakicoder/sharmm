@@ -1,0 +1,10 @@
+.next/
+out/
+.vercel/
+.data/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
