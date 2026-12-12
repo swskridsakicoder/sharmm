@@ -31,6 +31,19 @@ npm test
 npm run test:e2e
 ```
 
+## GitHub
+
+Репозиторий уже инициализирован, ветка `main`, рабочее дерево чистое. Осталось добавить remote и запушить.
+
+```bash
+git remote add origin https://github.com/<user>/sharm.git
+git push -u origin main
+```
+
+В репозитории уже лежит workflow `.github/workflows/ci.yml`: на каждый push и pull request проверяются типы, ESLint, тесты Vitest и production-сборка. Полный Playwright-прогон запускается вручную через **Actions → CI → Run workflow**.
+
+После пуша импортируйте репозиторий в Vercel: Root Directory — `platform`, инструкция — [`platform/docs/VERCEL.md`](platform/docs/VERCEL.md).
+
 ## Production и Vercel
 
 Production требует внешний PostgreSQL и S3-совместимое хранилище: на Vercel нет постоянного диска. Переменные перечислены в [`platform/.env.production.example`](platform/.env.production.example), пошаговая инструкция — в [`platform/docs/VERCEL.md`](platform/docs/VERCEL.md).

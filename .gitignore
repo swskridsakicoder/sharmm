@@ -5,6 +5,7 @@ node_modules
 dist
 tmp
 out-tsc
+.next
 *.tsbuildinfo
 
 # local data (uploads, database volume)
