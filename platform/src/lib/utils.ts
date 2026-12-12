@@ -39,13 +39,6 @@ export function formatCount(value: number): string {
   return `${(value / 1_000_000).toFixed(1).replace(".0", "")} млн`;
 }
 
-export function formatDuration(seconds: number | null | undefined): string {
-  if (!seconds || seconds <= 0) return "—";
-  const minutes = Math.floor(seconds / 60);
-  const rest = Math.floor(seconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${rest}`;
-}
-
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} Б`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;

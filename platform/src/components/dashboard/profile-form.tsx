@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { AssetPicker } from "./asset-picker";
+import { Field, FormNotice, LinkRows, type LinkPair } from "./form-kit";
 import { slugify } from "@/lib/utils";
 import type { ProfileCard, ProfileCategory, ProfileMember, ProfileStatus, ProfileType } from "@/types";
 
-type Pair = { label: string; url: string };
 type Status = ProfileStatus;
 
 function parseList(value: string): string[] {
@@ -39,8 +38,8 @@ export function ProfileForm({
   const [email, setEmail] = useState(profile?.contacts.email ?? "");
   const [phone, setPhone] = useState(profile?.contacts.phone ?? "");
   const [city, setCity] = useState(profile?.contacts.city ?? "");
-  const [socials, setSocials] = useState<Pair[]>(profile?.socials?.length ? profile.socials : [{ label: "", url: "" }]);
-  const [links, setLinks] = useState<Pair[]>(profile?.links?.length ? profile.links : [{ label: "", url: "" }]);
+  const [socials, setSocials] = useState<LinkPair[]>(profile?.socials?.length ? profile.socials : [{ label: "", url: "" }]);
+  const [links, setLinks] = useState<LinkPair[]>(profile?.links?.length ? profile.links : [{ label: "", url: "" }]);
   const [memberList, setMemberList] = useState(members);
   const [memberName, setMemberName] = useState("");
   const [memberPosition, setMemberPosition] = useState("");
@@ -67,25 +66,16 @@ export function ProfileForm({
     if (!stillValid) setCategoryId("");
   }
 
-  function updatePair(list: Pair[], setList: (value: Pair[]) => void, index: number, key: keyof Pair, value: string) {
-    setList(list.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item));
-  }
-
-  function cleanPairs(list: Pair[]) {
-    return list.filter((item) => item.label.trim() && item.url.trim());
-  }
-
   async function save(forcedStatus?: Status) {
     if (!ready || busy) return;
     setBusy(true);
     setError("");
     setMessage("");
     const finalStatus = forcedStatus ?? status;
-    const cleanSlug = slugify(slug || name || "profile");
     const payload = {
       typeId,
       categoryId: categoryId || null,
-      slug: cleanSlug,
+      slug: slugify(slug || name || "profile"),
       name,
       tagline,
       description,
@@ -99,8 +89,8 @@ export function ProfileForm({
       avatarAssetId: avatar[0] ?? null,
       coverAssetId: cover[0] ?? null,
       contacts: { email, phone, city },
-      socials: cleanPairs(socials),
-      links: cleanPairs(links),
+      socials: socials.filter((item) => item.label.trim() && item.url.trim()),
+      links: links.filter((item) => item.label.trim() && item.url.trim()),
       status: finalStatus,
     };
 
@@ -162,8 +152,7 @@ export function ProfileForm({
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="profile-form" data-testid="profile-form">
-      {error && <div className="notice notice--error" role="alert" data-testid="profile-error">{error}</div>}
-      {message && <div className="notice notice--success" role="status">{message}</div>}
+      <FormNotice error={error} message={message} errorTestId="profile-error" />
 
       <section className="panel form-section">
         <div className="form-section__head">
@@ -174,48 +163,42 @@ export function ProfileForm({
           </div>
         </div>
         <div className="form-grid">
-          <div className="field">
-            <label htmlFor="profile-type">Тип профиля</label>
+          <Field label="Тип профиля" htmlFor="profile-type">
             <select id="profile-type" value={typeId} onChange={(event) => changeType(event.target.value)} data-testid="profile-type" required>
               {types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor="profile-category">Категория</label>
+          </Field>
+          <Field label="Категория" htmlFor="profile-category" hint="Список категорий зависит от типа профиля.">
             <select id="profile-category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} data-testid="profile-category">
               <option value="">Без категории</option>
               {availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
-            <span className="field__hint">Список категорий зависит от типа профиля.</span>
-          </div>
+          </Field>
         </div>
         <div className="form-grid">
-          <div className="field">
-            <label htmlFor="profile-name">Название или имя</label>
+          <Field label="Название или имя" htmlFor="profile-name">
             <input id="profile-name" value={name} onChange={(event) => { setName(event.target.value); if (!slug) setSlug(slugify(event.target.value)); }}
               required maxLength={100} data-testid="profile-name" />
-          </div>
-          <div className="field">
-            <label htmlFor="profile-slug">Адрес профиля</label>
+          </Field>
+          <Field
+            label="Адрес профиля"
+            htmlFor="profile-slug"
+            hint={isEditing
+              ? "Адрес фиксируется при создании профиля и не меняется."
+              : `/${selectedType?.slug ?? "type"}/${slug || "ваш-адрес"}`}
+          >
             <input id="profile-slug" value={slug} onChange={(event) => setSlug(slugify(event.target.value))}
               readOnly={isEditing} aria-readonly={isEditing}
               style={isEditing ? { opacity: 0.65, cursor: "not-allowed" } : undefined}
               required pattern="[a-z0-9][a-z0-9-]{1,48}" data-testid="profile-slug" />
-            <span className="field__hint">
-              {isEditing
-                ? "Адрес фиксируется при создании профиля и не меняется."
-                : `/${selectedType?.slug ?? "type"}/${slug || "ваш-адрес"}`}
-            </span>
-          </div>
+          </Field>
         </div>
-        <div className="field">
-          <label htmlFor="profile-tagline">Краткое описание</label>
+        <Field label="Краткое описание" htmlFor="profile-tagline">
           <input id="profile-tagline" value={tagline} onChange={(event) => setTagline(event.target.value)} maxLength={180} data-testid="profile-tagline" />
-        </div>
-        <div className="field">
-          <label htmlFor="profile-description">Полное описание</label>
+        </Field>
+        <Field label="Полное описание" htmlFor="profile-description">
           <textarea id="profile-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={8000} data-testid="profile-description" />
-        </div>
+        </Field>
       </section>
 
       <section className="panel form-section">
@@ -233,35 +216,28 @@ export function ProfileForm({
         <h2 className="panel__title">Информация по категории</h2>
         <div className="form-grid">
           {layout === "musician" ? (
-            <div className="field">
-              <label htmlFor="profile-genre">Музыкальное направление</label>
+            <Field label="Музыкальное направление" htmlFor="profile-genre">
               <input id="profile-genre" value={genre} onChange={(event) => setGenre(event.target.value)} maxLength={120} />
-            </div>
+            </Field>
           ) : (
-            <div className="field">
-              <label htmlFor="profile-specialization">Специализация</label>
+            <Field label="Специализация" htmlFor="profile-specialization">
               <input id="profile-specialization" value={specialization} onChange={(event) => setSpecialization(event.target.value)} maxLength={180} />
-            </div>
+            </Field>
           )}
         </div>
         {(layout === "3d" || layout === "developer" || layout === "visual" || layout === "creative") && (
-          <div className="field">
-            <label htmlFor="profile-tools">Инструменты</label>
+          <Field label="Инструменты" htmlFor="profile-tools" hint="Перечислите через запятую.">
             <input id="profile-tools" value={tools} onChange={(event) => setTools(event.target.value)} placeholder="Blender, Cinema 4D, Substance" />
-            <span className="field__hint">Перечислите через запятую.</span>
-          </div>
+          </Field>
         )}
         {(layout === "company" || layout === "creative") && (
           <>
-            <div className="field">
-              <label htmlFor="profile-services">Услуги и направления</label>
+            <Field label="Услуги и направления" htmlFor="profile-services">
               <input id="profile-services" value={services} onChange={(event) => setServices(event.target.value)} placeholder="Брендинг, предметный дизайн" />
-            </div>
-            <div className="field">
-              <label htmlFor="profile-clients">Клиенты и партнёры</label>
+            </Field>
+            <Field label="Клиенты и партнёры" htmlFor="profile-clients" hint="Указывайте только информацию, которую можно публиковать.">
               <input id="profile-clients" value={clients} onChange={(event) => setClients(event.target.value)} />
-              <span className="field__hint">Указывайте только информацию, которую можно публиковать.</span>
-            </div>
+            </Field>
           </>
         )}
       </section>
@@ -270,35 +246,18 @@ export function ProfileForm({
         <div className="eyebrow">04 / Связь</div>
         <h2 className="panel__title">Контакты и ссылки</h2>
         <div className="form-grid">
-          <div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></div>
-          <div className="field"><label htmlFor="profile-phone">Телефон</label><input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} /></div>
-          <div className="field"><label htmlFor="profile-city">Город</label><input id="profile-city" value={city} onChange={(event) => setCity(event.target.value)} /></div>
+          <Field label="Email" htmlFor="profile-email">
+            <input id="profile-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          </Field>
+          <Field label="Телефон" htmlFor="profile-phone">
+            <input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          </Field>
+          <Field label="Город" htmlFor="profile-city">
+            <input id="profile-city" value={city} onChange={(event) => setCity(event.target.value)} />
+          </Field>
         </div>
-        {[
-          { title: "Социальные сети", items: socials, set: setSocials, key: "socials" },
-          { title: "Внешние ссылки", items: links, set: setLinks, key: "links" },
-        ].map((group) => (
-          <div key={group.key} style={{ marginTop: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 14 }}>{group.title}</strong>
-              <button type="button" className="btn btn--sm btn--ghost" onClick={() => group.set([...group.items, { label: "", url: "" }])}>
-                <Plus size={14} aria-hidden="true" /> Добавить
-              </button>
-            </div>
-            {group.items.map((item, index) => (
-              <div className="pair-row" key={index}>
-                <input aria-label={`${group.title}: название ${index + 1}`} placeholder="Название" value={item.label}
-                  onChange={(event) => updatePair(group.items, group.set, index, "label", event.target.value)} />
-                <input aria-label={`${group.title}: ссылка ${index + 1}`} placeholder="https://…" value={item.url}
-                  onChange={(event) => updatePair(group.items, group.set, index, "url", event.target.value)} />
-                <button type="button" className="btn btn--sm btn--icon btn--ghost" aria-label="Удалить ссылку"
-                  onClick={() => group.set(group.items.filter((_, itemIndex) => itemIndex !== index))}>
-                  <Trash2 size={14} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ))}
+        <LinkRows title="Социальные сети" items={socials} onChange={setSocials} />
+        <LinkRows title="Внешние ссылки" items={links} onChange={setLinks} />
       </section>
 
       {profile && (
@@ -318,9 +277,15 @@ export function ProfileForm({
             ))}
           </div>
           <div className="form-grid" style={{ marginTop: 16 }}>
-            <div className="field"><label htmlFor="member-name">Имя участника</label><input id="member-name" value={memberName} onChange={(event) => setMemberName(event.target.value)} /></div>
-            <div className="field"><label htmlFor="member-position">Роль в команде</label><input id="member-position" value={memberPosition} onChange={(event) => setMemberPosition(event.target.value)} /></div>
-            <div className="field"><label htmlFor="member-username">Имя пользователя платформы</label><input id="member-username" value={memberUsername} onChange={(event) => setMemberUsername(event.target.value)} placeholder="необязательно" /></div>
+            <Field label="Имя участника" htmlFor="member-name">
+              <input id="member-name" value={memberName} onChange={(event) => setMemberName(event.target.value)} />
+            </Field>
+            <Field label="Роль в команде" htmlFor="member-position">
+              <input id="member-position" value={memberPosition} onChange={(event) => setMemberPosition(event.target.value)} />
+            </Field>
+            <Field label="Имя пользователя платформы" htmlFor="member-username">
+              <input id="member-username" value={memberUsername} onChange={(event) => setMemberUsername(event.target.value)} placeholder="необязательно" />
+            </Field>
           </div>
           <button type="button" className="btn btn--sm btn--light" onClick={addMember} disabled={busy || !memberName.trim()}>Добавить редактора</button>
         </section>

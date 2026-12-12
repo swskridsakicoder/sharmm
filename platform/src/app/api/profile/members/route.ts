@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { parseJson, jsonError, requireAuth } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth/session";
 import { query } from "@/lib/db";
+import { canEditProfile } from "@/lib/data/profiles";
 import { addProfileMember, getProfileMembers, removeProfileMember } from "@/lib/data/account";
 
 const addSchema = z.object({
@@ -14,18 +15,12 @@ const addSchema = z.object({
 });
 const removeSchema = z.object({ profileId: z.string().uuid(), memberId: z.string().uuid() });
 
-async function ownsProfile(profileId: string, userId: string, role: string) {
-  const rows = await query<{ owner_id: string }>("select owner_id from public_profiles where id = $1::uuid",
-    [profileId], { userId, role });
-  return Boolean(rows[0] && (rows[0].owner_id === userId || role === "admin"));
-}
-
 export async function GET(request: Request) {
   const check = requireAuth(await getCurrentUser());
   if (!check.ok) return check.response;
   const profileId = new URL(request.url).searchParams.get("profileId");
   if (!profileId) return jsonError("Не указан профиль");
-  if (!(await ownsProfile(profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
+  if (!(await canEditProfile(profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
   return NextResponse.json({ members: await getProfileMembers(profileId, check.user.id, check.user.role) });
 }
 
@@ -34,7 +29,7 @@ export async function POST(request: Request) {
   if (!check.ok) return check.response;
   const parsed = await parseJson(request, addSchema);
   if (!parsed.ok) return parsed.response;
-  if (!(await ownsProfile(parsed.data.profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
+  if (!(await canEditProfile(parsed.data.profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
 
   let memberUserId: string | undefined;
   if (parsed.data.username) {
@@ -66,7 +61,7 @@ export async function DELETE(request: Request) {
   if (!check.ok) return check.response;
   const parsed = await parseJson(request, removeSchema);
   if (!parsed.ok) return parsed.response;
-  if (!(await ownsProfile(parsed.data.profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
+  if (!(await canEditProfile(parsed.data.profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
   await removeProfileMember(parsed.data.memberId, parsed.data.profileId, check.user.id, check.user.role);
   revalidatePath("/dashboard");
   return NextResponse.json({ ok: true });

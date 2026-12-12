@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { AssetPicker } from "./asset-picker";
+import { Field, FormNotice, LinkRows, type LinkPair } from "./form-kit";
 import type { Project } from "@/types";
-
-type Pair = { label: string; url: string };
 
 export function ProjectForm({
   profileId, project, categories,
@@ -24,7 +22,7 @@ export function ProjectForm({
   const [visibility, setVisibility] = useState<"public" | "hidden">(project?.visibility ?? "public");
   const [cover, setCover] = useState<string[]>(project?.cover_asset_id ? [project.cover_asset_id] : []);
   const [media, setMedia] = useState<string[]>(project?.media?.map((item) => item.asset_id) ?? []);
-  const [links, setLinks] = useState<Pair[]>(project?.external_links?.length ? project.external_links : [{ label: "", url: "" }]);
+  const [links, setLinks] = useState<LinkPair[]>(project?.external_links?.length ? project.external_links : [{ label: "", url: "" }]);
   const [artist, setArtist] = useState(String(project?.metadata.artist ?? ""));
   const [album, setAlbum] = useState(String(project?.metadata.album ?? ""));
   const [duration, setDuration] = useState(String(project?.metadata.duration ?? ""));
@@ -86,24 +84,20 @@ export function ProjectForm({
     if (response.ok) {
       window.location.assign("/dashboard");
       return;
-    } else {
-      const data = await response.json();
-      setError(data.error ?? "Не удалось удалить проект");
-      setBusy(false);
     }
+    const data = await response.json();
+    setError(data.error ?? "Не удалось удалить проект");
+    setBusy(false);
   }
 
   return (
     <form className="project-form" onSubmit={(event) => { event.preventDefault(); void save(); }} data-testid="project-form">
-      {error && <div className="notice notice--error" role="alert">{error}</div>}
-      {message && <div className="notice notice--success" role="status">{message}</div>}
+      <FormNotice error={error} message={message} />
       <div className="form-grid">
-        <div className="field">
-          <label htmlFor="project-title">Название проекта</label>
+        <Field label="Название проекта" htmlFor="project-title">
           <input id="project-title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={140} data-testid="project-title" />
-        </div>
-        <div className="field">
-          <label htmlFor="project-kind">Тип материала</label>
+        </Field>
+        <Field label="Тип материала" htmlFor="project-kind">
           <select id="project-kind" value={kind} onChange={(event) => setKind(event.target.value as Project["kind"])} data-testid="project-kind">
             <option value="image">Изображения и галерея</option>
             <option value="audio">Музыка и аудио</option>
@@ -111,47 +105,47 @@ export function ProjectForm({
             <option value="video">Видео</option>
             <option value="case">Кейс и описание</option>
           </select>
-        </div>
-        <div className="field">
-          <label htmlFor="project-category">Категория</label>
+        </Field>
+        <Field label="Категория" htmlFor="project-category">
           <select id="project-category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">Без категории</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
-        </div>
-        <div className="field">
-          <label htmlFor="project-visibility">Видимость</label>
+        </Field>
+        <Field label="Видимость" htmlFor="project-visibility">
           <select id="project-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as "public" | "hidden")}>
             <option value="public">Показывать в профиле</option>
             <option value="hidden">Скрыть</option>
           </select>
-        </div>
+        </Field>
       </div>
-      <div className="field">
-        <label htmlFor="project-description">Краткое описание</label>
+      <Field label="Краткое описание" htmlFor="project-description">
         <textarea id="project-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} style={{ minHeight: 90 }} />
-      </div>
-      <div className="field">
-        <label htmlFor="project-body">Описание работы</label>
+      </Field>
+      <Field label="Описание работы" htmlFor="project-body">
         <textarea id="project-body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={12000} />
-      </div>
-      <div className="field">
-        <label htmlFor="project-result">Результат</label>
+      </Field>
+      <Field label="Результат" htmlFor="project-result">
         <textarea id="project-result" value={result} onChange={(event) => setResult(event.target.value)} maxLength={4000} style={{ minHeight: 90 }} />
-      </div>
+      </Field>
 
       {kind === "audio" && (
         <div className="form-grid">
-          <div className="field"><label htmlFor="project-artist">Исполнитель</label><input id="project-artist" value={artist} onChange={(event) => setArtist(event.target.value)} /></div>
-          <div className="field"><label htmlFor="project-album">Альбом</label><input id="project-album" value={album} onChange={(event) => setAlbum(event.target.value)} /></div>
-          <div className="field"><label htmlFor="project-duration">Длительность</label><input id="project-duration" value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="3:42" /></div>
+          <Field label="Исполнитель" htmlFor="project-artist">
+            <input id="project-artist" value={artist} onChange={(event) => setArtist(event.target.value)} />
+          </Field>
+          <Field label="Альбом" htmlFor="project-album">
+            <input id="project-album" value={album} onChange={(event) => setAlbum(event.target.value)} />
+          </Field>
+          <Field label="Длительность" htmlFor="project-duration">
+            <input id="project-duration" value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="3:42" />
+          </Field>
         </div>
       )}
       {kind === "3d" && (
-        <div className="field">
-          <label htmlFor="project-software">Инструменты</label>
+        <Field label="Инструменты" htmlFor="project-software">
           <input id="project-software" value={software} onChange={(event) => setSoftware(event.target.value)} placeholder="Blender, Substance 3D" />
-        </div>
+        </Field>
       )}
 
       <AssetPicker value={cover} onChange={setCover} kind="cover" label="Обложка проекта" />
@@ -159,26 +153,7 @@ export function ProjectForm({
         <AssetPicker value={media} onChange={setMedia} kind="gallery" multiple label="Галерея и материалы" />
       </div>
 
-      <div style={{ marginTop: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <strong style={{ fontSize: 14 }}>Внешние ссылки</strong>
-          <button type="button" className="btn btn--sm btn--ghost" onClick={() => setLinks([...links, { label: "", url: "" }])}>
-            <Plus size={14} aria-hidden="true" /> Добавить
-          </button>
-        </div>
-        {links.map((item, index) => (
-          <div className="pair-row" key={index}>
-            <input aria-label={`Ссылка ${index + 1}: название`} placeholder="Название" value={item.label}
-              onChange={(event) => setLinks(links.map((pair, pairIndex) => pairIndex === index ? { ...pair, label: event.target.value } : pair))} />
-            <input aria-label={`Ссылка ${index + 1}: адрес`} placeholder="https://…" value={item.url}
-              onChange={(event) => setLinks(links.map((pair, pairIndex) => pairIndex === index ? { ...pair, url: event.target.value } : pair))} />
-            <button type="button" className="btn btn--sm btn--icon btn--ghost" aria-label="Удалить ссылку"
-              onClick={() => setLinks(links.filter((_, pairIndex) => pairIndex !== index))}>
-              <Trash2 size={14} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-      </div>
+      <LinkRows title="Внешние ссылки" items={links} onChange={setLinks} />
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
         <button type="submit" className="btn" disabled={!ready || busy} data-testid="project-save">Сохранить проект</button>

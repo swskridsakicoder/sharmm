@@ -1,5 +1,6 @@
 import { query } from "@/lib/db";
 import { getAuthContext } from "@/lib/auth/session";
+import { normalizeProfile, profileColumns } from "@/lib/data/profiles";
 import type { ProfileCard } from "@/types";
 
 export type CatalogParams = {
@@ -11,10 +12,7 @@ export type CatalogParams = {
   favorite: boolean;
 };
 
-const fields = `v.id, v.owner_id, v.type_id, v.category_id, v.slug, v.name, v.tagline, v.description, v.details,
-  v.avatar_asset_id, v.cover_asset_id, v.contacts, v.socials, v.links, v.status, v.featured,
-  v.published_at, v.created_at, v.updated_at, v.type_slug, v.type_name, v.layout_key, v.category_slug, v.category_name,
-  v.owner_username, v.owner_name, v.project_count, v.comment_count, v.favorite_count`;
+const fields = profileColumns("v");
 
 const searchBlob = `concat_ws(' ',
   v.name, v.tagline, v.description,
@@ -94,13 +92,7 @@ export async function searchProfiles(params: CatalogParams) {
   );
 
   return {
-    items: rows.map((row) => ({
-      ...row,
-      details: (row.details as ProfileCard["details"]) ?? {},
-      contacts: (row.contacts as ProfileCard["contacts"]) ?? {},
-      socials: (row.socials as ProfileCard["socials"]) ?? [],
-      links: (row.links as ProfileCard["links"]) ?? [],
-    })),
+    items: rows.map(normalizeProfile),
     total,
     page: params.page,
     pages: Math.ceil(total / perPage),

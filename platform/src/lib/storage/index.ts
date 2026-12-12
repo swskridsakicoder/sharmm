@@ -159,7 +159,3 @@ export async function deleteAsset(asset: MediaAsset, ownerId: string): Promise<v
     await unlink(localPath(asset.storage_key)).catch(() => {});
   }
 }
-
-export function assetUrl(id: string): string {
-  return `/api/media/${id}`;
-}

@@ -118,6 +118,7 @@ Vercel требует внешние PostgreSQL и S3: локальный PGlite
 - `scripts` — инициализация БД, сиды, генератор шаблонов и проверка env для Vercel.
 - `tests` — Vitest и Playwright.
 - `docs/VERCEL.md` — пошаговый деплой на Vercel.
+- `docs/ARCHITECTURE.md` — карта проекта, поток запроса и правила правок.
 - `.env.example` и `.env.production.example` — шаблоны переменных для локальной и production-среды.
 
 ## Безопасность

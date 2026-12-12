@@ -4,14 +4,24 @@ import { slugify } from "@/lib/utils";
 import type { ProfileCard, ProfileCategory, ProfileMember, ProfileType, Project } from "@/types";
 import type { AuthContext } from "@/lib/db";
 
-const profileFields = `
-  id, owner_id, type_id, category_id, slug, name, tagline, description, details,
-  avatar_asset_id, cover_asset_id, contacts, socials, links, status, featured,
-  published_at, created_at, updated_at, type_slug, type_name, layout_key, category_slug, category_name,
-  owner_username, owner_name, project_count, comment_count, favorite_count
-`;
+const profileColumnNames = [
+  "id", "owner_id", "type_id", "category_id", "slug", "name", "tagline", "description", "details",
+  "avatar_asset_id", "cover_asset_id", "contacts", "socials", "links", "status", "featured",
+  "published_at", "created_at", "updated_at", "type_slug", "type_name", "layout_key",
+  "category_slug", "category_name", "owner_username", "owner_name", "project_count", "comment_count",
+  "favorite_count",
+];
 
-function normalize(row: Record<string, unknown>): ProfileCard {
+/** Колонки profile_card_view с необязательным префиксом таблицы. Один список на весь проект. */
+export function profileColumns(alias = ""): string {
+  const prefix = alias ? `${alias}.` : "";
+  return profileColumnNames.map((name) => `${prefix}${name}`).join(", ");
+}
+
+const profileFields = profileColumns();
+
+/** Приводит строку из БД к полному ProfileCard: jsonb-пустоты и счётчики. */
+export function normalizeProfile(row: Record<string, unknown>): ProfileCard {
   return {
     ...(row as unknown as ProfileCard),
     details: (row.details as ProfileCard["details"]) ?? {},
@@ -22,6 +32,16 @@ function normalize(row: Record<string, unknown>): ProfileCard {
     comment_count: Number(row.comment_count ?? 0),
     favorite_count: Number(row.favorite_count ?? 0),
   };
+}
+
+/** Проверяет, что пользователь владеет профилем или является администратором. */
+export async function canEditProfile(profileId: string, userId: string, role: string): Promise<boolean> {
+  const rows = await query<{ owner_id: string }>(
+    "select owner_id from public_profiles where id = $1::uuid",
+    [profileId],
+    { userId, role },
+  );
+  return Boolean(rows[0] && (rows[0].owner_id === userId || role === "admin"));
 }
 
 export async function getProfileTypes(): Promise<ProfileType[]> {
@@ -65,6 +85,18 @@ export async function getProjectsForProfile(profileId: string, auth: AuthContext
   }));
 }
 
+async function loadProfileProjects(profileId: string, auth: AuthContext) {
+  const [projects, members] = await Promise.all([
+    getProjectsForProfile(profileId, auth),
+    query<ProfileMember>(
+      "select * from profile_members where profile_id = $1::uuid order by sort_order, id",
+      [profileId],
+      auth,
+    ),
+  ]);
+  return { projects, members };
+}
+
 export async function getProfileBySlug(kind: string, slug: string) {
   const auth = await getAuthContext();
   const rows = await query<ProfileCard>(
@@ -72,20 +104,12 @@ export async function getProfileBySlug(kind: string, slug: string) {
     [kind, slug],
     auth,
   );
-  const profile = rows[0] ? normalize(rows[0]) : null;
+  const profile = rows[0] ? normalizeProfile(rows[0]) : null;
   if (!profile) return null;
   if (profile.status !== "public") {
     if (!auth || (auth.userId !== profile.owner_id && auth.role !== "admin")) return null;
   }
-  const [projects, members] = await Promise.all([
-    getProjectsForProfile(profile.id, auth),
-    query<ProfileMember>(
-      "select * from profile_members where profile_id = $1::uuid order by sort_order, id",
-      [profile.id],
-      auth,
-    ),
-  ]);
-  return { profile, projects, members };
+  return { profile, ...(await loadProfileProjects(profile.id, auth)) };
 }
 
 export async function getOwnedProfile(profileId: string) {
@@ -93,15 +117,9 @@ export async function getOwnedProfile(profileId: string) {
   if (!auth) return null;
   const rows = await query<ProfileCard>(
     `select ${profileFields} from profile_card_view where id = $1::uuid`, [profileId], auth);
-  const profile = rows[0] ? normalize(rows[0]) : null;
+  const profile = rows[0] ? normalizeProfile(rows[0]) : null;
   if (!profile || (profile.owner_id !== auth.userId && auth.role !== "admin")) return null;
-  const [projects, members] = await Promise.all([
-    getProjectsForProfile(profile.id, auth),
-    query<ProfileMember>(
-      "select * from profile_members where profile_id = $1::uuid order by sort_order, id",
-      [profile.id], auth),
-  ]);
-  return { profile, projects, members };
+  return { profile, ...(await loadProfileProjects(profile.id, auth)) };
 }
 
 export async function getUserProfiles(userId: string): Promise<ProfileCard[]> {
@@ -111,7 +129,7 @@ export async function getUserProfiles(userId: string): Promise<ProfileCard[]> {
     [userId],
     auth,
   );
-  return rows.map(normalize);
+  return rows.map(normalizeProfile);
 }
 
 export type ProfileInputData = {
@@ -196,39 +214,25 @@ export async function deleteProfile(profileId: string, userId: string, role: str
   await query("delete from public_profiles where id = $1::uuid", [profileId], { userId, role });
 }
 
-export async function isFavorite(profileId: string, userId?: string): Promise<boolean> {
-  if (!userId) return false;
-  const rows = await query("select 1 from favorites where user_id = $1::uuid and profile_id = $2::uuid",
-    [userId, profileId], { userId, role: "user" });
-  return rows.length > 0;
-}
-
 export async function getFeaturedProfiles(limit = 6) {
   const rows = await query<ProfileCard>(
     `select ${profileFields} from profile_card_view
      where status = 'public' and featured order by published_at desc limit $1`, [limit]);
-  return rows.map(normalize);
+  return rows.map(normalizeProfile);
 }
 
 export async function getRecentProfiles(limit = 8) {
   const rows = await query<ProfileCard>(
     `select ${profileFields} from profile_card_view
      where status = 'public' order by published_at desc nulls last, created_at desc limit $1`, [limit]);
-  return rows.map(normalize);
-}
-
-export async function getPopularProfiles(limit = 8) {
-  const rows = await query<ProfileCard>(
-    `select ${profileFields} from profile_card_view
-     where status = 'public' order by favorite_count desc, comment_count desc, published_at desc limit $1`, [limit]);
-  return rows.map(normalize);
+  return rows.map(normalizeProfile);
 }
 
 export async function getProfilesByType(typeSlug: string, limit = 6) {
   const rows = await query<ProfileCard>(
     `select ${profileFields} from profile_card_view
      where status = 'public' and type_slug = $1 order by published_at desc limit $2`, [typeSlug, limit]);
-  return rows.map(normalize);
+  return rows.map(normalizeProfile);
 }
 
 

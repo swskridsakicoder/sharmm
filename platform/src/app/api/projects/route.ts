@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
-import { parseJson, jsonError, requireAuth } from "@/lib/api";
+import { errorResponse, jsonError, parseJson, requireAuth, revalidatePaths } from "@/lib/api";
 import { projectSchema } from "@/lib/validation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { query } from "@/lib/db";
+import { canEditProfile } from "@/lib/data/profiles";
 import { createProject, updateProject, deleteProject } from "@/lib/data/projects";
 import type { ProjectInputData } from "@/lib/data/projects";
 
@@ -27,55 +27,50 @@ function toInput(data: z.infer<typeof projectSchema>): ProjectInputData {
   };
 }
 
-async function canEdit(profileId: string, userId: string, role: string) {
-  const rows = await query<{ owner_id: string }>("select owner_id from public_profiles where id = $1::uuid",
-    [profileId], { userId, role });
-  return Boolean(rows[0] && (rows[0].owner_id === userId || role === "admin"));
-}
-
 export async function POST(request: Request) {
-  const check = requireAuth(await getCurrentUser());
-  if (!check.ok) return check.response;
+  const auth = requireAuth(await getCurrentUser());
+  if (!auth.ok) return auth.response;
   const parsed = await parseJson(request, createSchema);
   if (!parsed.ok) return parsed.response;
-  if (!(await canEdit(parsed.data.profileId, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
+  if (!(await canEditProfile(parsed.data.profileId, auth.user.id, auth.user.role))) return jsonError("Нет прав", 403);
   try {
-    const id = await createProject(parsed.data.profileId, check.user.id, check.user.role, toInput(parsed.data));
-    revalidatePath("/");
-    revalidatePath("/catalog");
+    const id = await createProject(parsed.data.profileId, auth.user.id, auth.user.role, toInput(parsed.data));
+    revalidatePaths("/", "/catalog");
     return NextResponse.json({ ok: true, id });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : "Не удалось сохранить проект", 400);
+    return errorResponse(error, "Не удалось сохранить проект");
   }
 }
 
 export async function PATCH(request: Request) {
-  const check = requireAuth(await getCurrentUser());
-  if (!check.ok) return check.response;
+  const auth = requireAuth(await getCurrentUser());
+  if (!auth.ok) return auth.response;
   const parsed = await parseJson(request, updateSchema);
   if (!parsed.ok) return parsed.response;
   const current = await query<{ profile_id: string }>("select profile_id from projects where id = $1::uuid",
-    [parsed.data.id], { userId: check.user.id, role: check.user.role });
-  if (!current[0] || !(await canEdit(current[0].profile_id, check.user.id, check.user.role))) return jsonError("Нет прав", 403);
+    [parsed.data.id], { userId: auth.user.id, role: auth.user.role });
+  if (!current[0] || !(await canEditProfile(current[0].profile_id, auth.user.id, auth.user.role))) {
+    return jsonError("Нет прав", 403);
+  }
   try {
-    await updateProject(parsed.data.id, check.user.id, check.user.role, toInput(parsed.data));
-    revalidatePath("/");
+    await updateProject(parsed.data.id, auth.user.id, auth.user.role, toInput(parsed.data));
+    revalidatePaths("/");
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : "Не удалось сохранить проект", 400);
+    return errorResponse(error, "Не удалось сохранить проект");
   }
 }
 
 export async function DELETE(request: Request) {
-  const check = requireAuth(await getCurrentUser());
-  if (!check.ok) return check.response;
+  const auth = requireAuth(await getCurrentUser());
+  if (!auth.ok) return auth.response;
   const id = new URL(request.url).searchParams.get("id");
   if (!id) return jsonError("Не указан проект");
   try {
-    await deleteProject(id, check.user.id, check.user.role);
-    revalidatePath("/");
+    await deleteProject(id, auth.user.id, auth.user.role);
+    revalidatePaths("/");
     return NextResponse.json({ ok: true });
   } catch {
-    return jsonError("Не удалось удалить проект", 400);
+    return jsonError("Не удалось удалить проект");
   }
 }

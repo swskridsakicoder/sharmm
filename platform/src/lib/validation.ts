@@ -79,7 +79,3 @@ export const catalogSchema = z.object({
   page: z.coerce.number().int().min(1).max(100).default(1),
   favorite: z.enum(["0", "1"]).default("0"),
 });
-
-export type RegisterInput = z.infer<typeof registerSchema>;
-export type ProfileInput = z.infer<typeof profileSchema>;
-export type ProjectInput = z.infer<typeof projectSchema>;

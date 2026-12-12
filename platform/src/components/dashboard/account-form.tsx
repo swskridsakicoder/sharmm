@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AssetPicker } from "./asset-picker";
+import { Field, FormNotice } from "./form-kit";
 import type { User } from "@/types";
 
 export function AccountForm({ user }: { user: User }) {
@@ -34,21 +35,20 @@ export function AccountForm({ user }: { user: User }) {
 
   return (
     <form className="panel" onSubmit={save} data-testid="account-form">
-      {error && <div className="notice notice--error" role="alert">{error}</div>}
-      {message && <div className="notice notice--success" role="status">{message}</div>}
-      <div className="field">
-        <label htmlFor="account-name">Имя</label>
+      <FormNotice error={error} message={message} />
+      <Field label="Имя" htmlFor="account-name">
         <input id="account-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} required maxLength={80} data-testid="account-name" />
-      </div>
-      <div className="field">
-        <label htmlFor="account-email">Email</label>
+      </Field>
+      <Field
+        label="Email"
+        htmlFor="account-email"
+        hint="Email сейчас не меняется. Для смены используйте восстановление пароля."
+      >
         <input id="account-email" value={user.email} disabled />
-        <span className="field__hint">Email сейчас не меняется. Для смены используйте восстановление пароля.</span>
-      </div>
-      <div className="field">
-        <label htmlFor="account-bio">О себе</label>
+      </Field>
+      <Field label="О себе" htmlFor="account-bio">
         <textarea id="account-bio" value={bio} onChange={(event) => setBio(event.target.value)} maxLength={2000} data-testid="account-bio" />
-      </div>
+      </Field>
       <AssetPicker value={avatar} onChange={setAvatar} kind="avatar" label="Аватар аккаунта" />
       <button className="btn" style={{ marginTop: 20 }} type="submit" disabled={busy} data-testid="account-save">Сохранить настройки</button>
     </form>

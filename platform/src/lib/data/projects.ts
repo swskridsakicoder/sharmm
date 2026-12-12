@@ -16,12 +16,6 @@ export type ProjectInputData = {
   mediaIds: string[];
 };
 
-export async function getProject(id: string, userId: string, role: string) {
-  const rows = await query<Project>(
-    "select * from projects where id = $1::uuid", [id], { userId, role });
-  return rows[0] ?? null;
-}
-
 export async function createProject(profileId: string, userId: string, role: string, input: ProjectInputData) {
   return transaction(async (client: QueryClient) => {
     const slug = `${slugify(input.title)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -80,9 +74,4 @@ export async function getAllProjectsForUser(userId: string, role: string) {
 export async function getProjectForEdit(id: string, userId: string, role: string) {
   const rows = await query<Project>("select * from projects where id = $1::uuid", [id], { userId, role });
   return rows[0] ?? null;
-}
-
-export async function getProjectsForOwner(profileId: string, userId: string, role: string) {
-  return query<Project>("select * from projects where profile_id = $1::uuid order by created_at desc",
-    [profileId], { userId, role });
 }

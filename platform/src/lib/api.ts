@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
 export function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
+}
+
+/** Сбрасывает кэш всех страниц, которых касается изменение. */
+export function revalidatePaths(...paths: string[]) {
+  for (const path of paths) revalidatePath(path);
+}
+
+/** Превращает исключение в ответ 400 с понятным текстом. */
+export function errorResponse(error: unknown, fallback: string) {
+  return jsonError(error instanceof Error ? error.message : fallback, 400);
 }
 
 export async function parseJson<T extends z.ZodTypeAny>(request: Request, schema: T): Promise<
