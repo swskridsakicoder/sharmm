@@ -1,142 +1,168 @@
+import { ArrowRight, Building2, Clapperboard, Music2, Palette } from "lucide-react";
 import Link from "next/link";
 import { Hero } from "@/components/home/hero";
 import { ProfileCard } from "@/components/catalog/profile-card";
 import { ProjectCard } from "@/components/catalog/project-card";
-import { MotionReveal } from "@/components/ui/motion-reveal";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getDiscussedComments, getFeaturedProfiles, getPopularProjects, getProfilesByType, getRecentProfiles } from "@/lib/data/profiles";
 import { getFavoriteIds } from "@/lib/data/account";
-import {
-  getDiscussedComments, getFeaturedProfiles, getPopularProjects, getProfilesByType,
-  getRecentProfiles,
-} from "@/lib/data/profiles";
+import { getCurrentUser } from "@/lib/auth/session";
+
+export const revalidate = 30;
+
+const kinds = [
+  { label: "Компании и студии", note: "Команды, услуги, клиенты и реальные проекты.", icon: Building2, href: "/catalog?type=company" },
+  { label: "Музыканты", note: "Релизы, треки, альбомы и встроенный плеер.", icon: Music2, href: "/catalog?type=musician" },
+  { label: "3D-художники", note: "Рендеры, окружения, модели и визуализация.", icon: Clapperboard, href: "/catalog?type=3d-artist" },
+  { label: "Визуальные авторы", note: "Фотография, иллюстрация, графика и motion.", icon: Palette, href: "/catalog?type=artist" },
+];
 
 export default async function HomePage() {
   const user = await getCurrentUser();
-  const [featured, recent, musicians, artists, studios, projects, discussions] = await Promise.all([
-    getFeaturedProfiles(6),
-    getRecentProfiles(9),
-    getProfilesByType("musician", 4),
-    getProfilesByType("3d_artist", 4),
-    getProfilesByType("design_studio", 4),
-    getPopularProjects(6),
+  const [featured, recent, visual, musicians, projects, discussed, favoriteIds] = await Promise.all([
+    getFeaturedProfiles(3),
+    getRecentProfiles(8),
+    getProfilesByType("artist", 3),
+    getProfilesByType("musician", 3),
+    getPopularProjects(4),
     getDiscussedComments(3),
+    user ? getFavoriteIds(user.id) : Promise.resolve([] as string[]),
   ]);
-  const favorites = new Set(user ? await getFavoriteIds(user.id) : []);
-  const heroProfiles = [...featured, ...recent].slice(0, 3);
-  const signedIn = Boolean(user);
+  const favoriteSet = new Set(favoriteIds);
+  const heroProfiles = featured.length ? featured : recent;
 
   return (
     <>
-      <Hero profiles={heroProfiles.length ? heroProfiles : recent.slice(0, 3)} />
+      <Hero profiles={heroProfiles} />
 
-      <section className="section container" id="featured">
-        <SectionHeading
-          eyebrow="Подборка платформы"
-          title="Компании, за которыми стоит следить"
-          note="Профили, отобранные редакцией платформы. Новые публикации появляются здесь после модерации и отметки редакции."
-          href="/catalog?sort=popular"
-        />
-        {featured.length ? (
-          <>
-            <MotionReveal>
-              <ProfileCard profile={featured[0]} variant="wide" favorite={favorites.has(featured[0].id)} signedIn={signedIn} />
-            </MotionReveal>
-            <div className="grid-3" style={{ marginTop: 22 }}>
-              {featured.slice(1, 7).map((profile, index) => (
-                <MotionReveal key={profile.id} delay={index * 0.06}>
-                  <ProfileCard profile={profile} favorite={favorites.has(profile.id)} signedIn={signedIn} />
-                </MotionReveal>
-              ))}
+      <section className="section">
+        <div className="container">
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Категории</div>
+              <h2 className="section__title">Четыре типа профилей, один понятный каталог.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Структура страницы подстраивается под профессию. Компании показывают команду и кейсы, музыканты — треки, 3D-авторы — рендеры.</p>
             </div>
-          </>
-        ) : (
-          <div className="empty"><div className="empty__title">Подборка пока пуста</div>Опубликуйте первый профиль, чтобы он появился здесь.</div>
-        )}
-      </section>
-
-      <section className="section section--tight" style={{ background: "linear-gradient(180deg, #11131a 0%, #181b24 100%)", color: "var(--paper)" }}>
-        <div className="container">
-          <SectionHeading eyebrow="Творческие профили" title="Разные дисциплины, общая библиотека" />
-          <div className="grid-3">
-            {[
-              { title: "Музыканты и исполнители", items: musicians, type: "musician" },
-              { title: "3D-художники", items: artists, type: "3d_artist" },
-              { title: "Креативные студии", items: studios, type: "design_studio" },
-            ].map((group) => (
-              <MotionReveal key={group.type}>
-                <div style={{ borderTop: "1px solid #4a4d59", paddingTop: 18 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                    <h3 style={{ fontSize: 24 }}>{group.title}</h3>
-                    <Link className="section__link" href={`/catalog?type=${group.type}`} style={{ color: "var(--paper)", borderColor: "var(--paper)" }}>Все</Link>
-                  </div>
-                  <div style={{ marginTop: 18, display: "grid", gap: 10 }}>
-                    {group.items.length ? group.items.map((profile) => (
-                      <Link key={profile.id} href={`/${profile.type_slug}/${profile.slug}`} className="dark-list-item">
-                        <span>{profile.name}</span>
-                        <span className="eyebrow" style={{ color: "#a9adb9" }}>{profile.tagline}</span>
-                      </Link>
-                    )) : <span style={{ color: "#a9adb9", fontSize: 14 }}>Профилей пока нет</span>}
-                  </div>
-                </div>
-              </MotionReveal>
+          </div>
+          <div className="kinds-grid">
+            {kinds.map((kind) => (
+              <Link key={kind.label} href={kind.href} className="kind-card" style={{ display: "block" }}>
+                <div className="kind-card__icon"><kind.icon size={24} aria-hidden="true" /></div>
+                <h3 className="kind-card__title">{kind.label}</h3>
+                <p className="kind-card__text">{kind.note}</p>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section container" id="new">
-        <SectionHeading eyebrow="Свежее" title="Новые {sharm}" note="Недавно опубликованные профили и их первые проекты." href="/catalog?sort=new" />
-        <div className="grid-3">
-          {recent.map((profile, index) => (
-            <MotionReveal key={profile.id} delay={(index % 3) * 0.07}>
-              <ProfileCard profile={profile} variant={index % 5 === 0 ? "masonry" : "standard"} favorite={favorites.has(profile.id)} signedIn={signedIn} />
-            </MotionReveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="section section--tight" style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
+      <section className="section section--band">
         <div className="container">
-          <SectionHeading eyebrow="Работы" title="Популярные проекты" href="/catalog?sort=popular" linkLabel="Все профили" />
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Избранные профили</div>
+              <h2 className="section__title">Авторы и команды, на которые хочется смотреть.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Подборка профилей, где особенно хорошо видна структура: описание, работы, контакты и обсуждение.</p>
+            </div>
+            <Link className="section__link" href="/catalog?sort=popular">Смотреть все</Link>
+          </div>
           <div className="grid-3">
-            {projects.map((project, index) => (
-              <MotionReveal key={project.id} delay={index * 0.06}><ProjectCard project={project} /></MotionReveal>
+            {(featured.length ? featured : recent.slice(0, 3)).map((profile) => (
+              <ProfileCard key={profile.id} profile={profile} favorite={favoriteSet.has(profile.id)} signedIn={Boolean(user)} />
             ))}
           </div>
-          {!projects.length && <div className="empty">Публичных проектов пока нет.</div>}
         </div>
       </section>
 
-      <section className="section container">
-        <SectionHeading eyebrow="Обсуждения" title="Что говорят о работах" note="Комментарии посетителей к публичным профилям." href="/catalog" linkLabel="Перейти к профилям" />
-        <div className="grid-3">
-          {discussions.map((comment) => (
-            <MotionReveal key={comment.id}>
-              <figure style={{ margin: 0, padding: 26, border: "1px solid var(--ink)", background: "var(--surface)" }}>
-                <blockquote style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 24, lineHeight: 1.2 }}>
-                  «{comment.body}»
-                </blockquote>
-                <figcaption style={{ marginTop: 20, display: "flex", justifyContent: "space-between", gap: 12 }} className="eyebrow">
-                  <span>{comment.author_name}</span>
-                  <Link href={`/${comment.type_slug}/${comment.profile_slug}#comment-${comment.id}`}>{comment.profile_name}</Link>
-                </figcaption>
-              </figure>
-            </MotionReveal>
-          ))}
-          {!discussions.length && <div className="empty">Обсуждений пока нет. Оставьте первый комментарий в любом профиле.</div>}
+      <section className="section">
+        <div className="container">
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Свежие работы</div>
+              <h2 className="section__title">Новые проекты из каталога.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Изображения, кейсы, аудио и видео — открываются прямо из карточки проекта.</p>
+            </div>
+            <Link className="section__link" href="/catalog?sort=new">Все проекты</Link>
+          </div>
+          <div className="grid-4">
+            {projects.map((project) => <ProjectCard key={project.id} project={project} />)}
+          </div>
         </div>
       </section>
 
-      <section className="section container-narrow" style={{ textAlign: "center" }}>
-        <MotionReveal>
-          <div className="eyebrow">Ваша очередь</div>
-          <h2 style={{ fontSize: "clamp(40px, 7vw, 90px)", margin: "14px 0 24px" }}>Покажите, что вы делаете</h2>
-          <p style={{ color: "var(--muted)", maxWidth: "52ch", margin: "0 auto 28px" }}>
-            Создайте профиль, загрузите обложку и проекты. Никаких конструкторов: платформа сама соберёт страницу под вашу категорию.
-          </p>
-          <Link className="btn" href="/register">Создать профиль</Link>
-        </MotionReveal>
+      <section className="section section--band">
+        <div className="container">
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Музыка</div>
+              <h2 className="section__title">Профили, где звук — главная часть.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Музыкальные страницы показывают треки, альбомы и внешние ссылки. Плеер работает прямо в профиле.</p>
+            </div>
+            <Link className="section__link" href="/catalog?type=musician">К музыкантам</Link>
+          </div>
+          <div className="music-grid">
+            {musicians.map((profile) => (
+              <ProfileCard key={profile.id} profile={profile} variant="wide" favorite={favoriteSet.has(profile.id)} signedIn={Boolean(user)} />
+            ))}
+            {!musicians.length && <div className="empty">Музыкальные профили появятся, когда авторы их добавят.</div>}
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Визуальные работы</div>
+              <h2 className="section__title">Иллюстрация, фото и арт.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Профили визуальных авторов собраны вокруг изображений, серий и полного просмотра.</p>
+            </div>
+            <Link className="section__link" href="/catalog?type=artist">К художникам</Link>
+          </div>
+          <div className="grid-3">
+            {visual.map((profile) => (
+              <ProfileCard key={profile.id} profile={profile} variant="masonry" favorite={favoriteSet.has(profile.id)} signedIn={Boolean(user)} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section section--band">
+        <div className="container">
+          <div className="section__head">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 12 }}>Обсуждаемое</div>
+              <h2 className="section__title">Комментарии, которые продолжают работу.</h2>
+              <p className="section__note" style={{ marginTop: 14 }}>Лайки, ответы и честные реакции делают профиль живым — и помогают авторам видеть, что цепляет.</p>
+            </div>
+          </div>
+          <div className="grid-3">
+            {discussed.map((comment) => (
+              <Link key={comment.id} href={`/${comment.type_slug}/${comment.profile_slug}#comment-${comment.id}`} className="quote-card">
+                <p className="quote-card__text">«{comment.body}»</p>
+                <div className="eyebrow">{comment.author_name} · {comment.profile_name}</div>
+              </Link>
+            ))}
+            {!discussed.length && <div className="empty">Первые обсуждения появятся под профилями.</div>}
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="cta-band">
+            <div>
+              <div className="eyebrow" style={{ color: "#adb2c0", marginBottom: 14 }}>Для авторов и команд</div>
+              <h2 style={{ fontSize: "clamp(34px, 5vw, 68px)", color: "var(--paper)", maxWidth: "12ch" }}>Покажите работу так, как она того стоит.</h2>
+            </div>
+            <div style={{ display: "grid", gap: 16, alignContent: "end", justifyItems: "start" }}>
+              <p style={{ color: "#c7c9d0", maxWidth: "38ch" }}>Создайте аккаунт, выберите тип профиля, загрузите проекты и получите публичную страницу с обсуждением.</p>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <Link className="btn btn--light" href="/register">Создать аккаунт <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link className="btn" style={{ borderColor: "#5a5d66", color: "#f3f2ee", background: "transparent" }} href="/catalog">Смотреть каталог</Link>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </>
   );

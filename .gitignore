@@ -35,3 +35,8 @@ Thumbs.db
 coverage
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# local agent/tooling junk
+.agents/
+.opencode/
+skills-lock.json
