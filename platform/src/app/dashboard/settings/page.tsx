@@ -1,17 +1,15 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
 import { AccountForm } from "@/components/dashboard/account-form";
-import { requirePageUser } from "@/lib/page-auth";
 
-export const metadata: Metadata = { title: "Настройки аккаунта", robots: { index: false, follow: false } };
-
-export default async function SettingsPage() {
-  const user = await requirePageUser("/dashboard/settings");
+export default async function DashboardSettingsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/settings");
   return (
-    <>
-      <div className="eyebrow">Аккаунт</div>
-      <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)", marginBottom: 10 }}>Настройки</h1>
-      <p style={{ color: "var(--muted)", marginBottom: 28 }}>Имя, описание и аватар используются в комментариях и уведомлениях.</p>
+    <div>
+      <div className="eyebrow" style={{ marginBottom: 12 }}>���������</div>
+      <h1 className="section__title" style={{ marginBottom: 28 }}>�������</h1>
       <AccountForm user={user} />
-    </>
+    </div>
   );
 }

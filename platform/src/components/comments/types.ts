@@ -1,1 +1,0 @@
-export type Viewer = { id: string; displayName: string; role: string } | null;

@@ -1,55 +1,65 @@
-import { clsx, type ClassValue } from "clsx";
-import { appUrl } from "@/lib/app-url";
-
-export function cn(...inputs: ClassValue[]) {
-  return clsx(inputs);
+export function appUrl() {
+  const raw = process.env.APP_URL?.trim() || process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim() || "http://localhost:3000";
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withProtocol.replace(/\/$/, "");
 }
 
-const translit: Record<string, string> = {
-  Ð°: "a", Ð±: "b", Ð²: "v", Ð³: "g", Ð´: "d", Ðµ: "e", Ñ‘: "e", Ð¶: "zh", Ð·: "z", Ð¸: "i",
-  Ð¹: "y", Ðº: "k", Ð»: "l", Ð¼: "m", Ð½: "n", Ð¾: "o", Ð¿: "p", Ñ€: "r", Ñ: "s", Ñ‚: "t",
-  Ñƒ: "u", Ñ„: "f", Ñ…: "h", Ñ†: "c", Ñ‡: "ch", Ñˆ: "sh", Ñ‰: "sch", ÑŠ: "", Ñ‹: "y", ÑŒ: "",
-  Ñ: "e", ÑŽ: "yu", Ñ: "ya", Ò‘: "g", Ñ”: "ye", Ñ–: "i", Ñ—: "yi",
-};
+export function absoluteUrl(path: string) {
+  return `${appUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
-export function slugify(input: string): string {
-  const normalized = input.toLowerCase().trim();
-  const mapped = normalized
-    .split("")
-    .map((char) => translit[char] ?? (/[a-z0-9]/.test(char) ? char : "-"))
+export function cn(...values: Array<string | false | null | undefined>) {
+  return values.filter(Boolean).join(" ");
+}
+
+export function formatDate(value: string) {
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+}
+
+export function formatCompactDate(value: string) {
+  return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
+}
+
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-  return mapped.replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "item";
 }
 
-export function formatDate(value: string | Date | null | undefined): string {
-  if (!value) return "";
-  const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(date);
+export function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/¸/g, "e")
+    .replace(/é/g, "i")
+    .replace(/[üú]/g, "")
+    .replace(/[^a-z0-9à-ÿ\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .replace(/[à-ÿ]/g, (char) => {
+      const map: Record<string, string> = {
+        à: "a", á: "b", â: "v", ã: "g", ä: "d", å: "e", æ: "zh", ç: "z", è: "i", ê: "k", ë: "l", ì: "m",
+        í: "n", î: "o", ï: "p", ð: "r", ñ: "s", ò: "t", ó: "u", ô: "f", õ: "h", ö: "ts", ÷: "ch", ø: "sh",
+        ù: "sch", û: "y", ý: "e", þ: "yu", ÿ: "ya",
+      };
+      return map[char] ?? char;
+    })
+    .slice(0, 64);
 }
 
-export function formatShortDate(value: string | Date | null | undefined): string {
-  if (!value) return "";
-  const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" }).format(date);
+export function uniqueSlug(base: string, taken: Set<string>) {
+  const clean = slugify(base) || "profile";
+  if (!taken.has(clean)) return clean;
+  let i = 2;
+  while (taken.has(`${clean}-${i}`)) i += 1;
+  return `${clean}-${i}`;
 }
 
-export function formatCount(value: number): string {
-  if (value < 1000) return String(value);
-  if (value < 1_000_000) return `${(value / 1000).toFixed(1).replace(".0", "")} Ñ‚Ñ‹Ñ.`;
-  return `${(value / 1_000_000).toFixed(1).replace(".0", "")} Ð¼Ð»Ð½`;
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Ð‘`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ÐšÐ‘`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".0", "")} ÐœÐ‘`;
-}
-
-export function safeNext(value: string | string[] | undefined): string {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
-}
-
-export function absoluteUrl(pathname: string): string {
-  return `${appUrl()}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
+export function truncate(text: string, max = 140) {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
 }

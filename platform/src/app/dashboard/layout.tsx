@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { DashboardNav } from "@/components/layout/auth-controls";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getNotifications } from "@/lib/data/account";
 

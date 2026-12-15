@@ -3,26 +3,28 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getNotifications } from "@/lib/data/account";
 import { AuthControls } from "./auth-controls";
 
+const nav = [
+  { href: "/catalog", label: " ‡Ú‡ÎÓ„" },
+  { href: "/catalog?type=company", label: " ÓÏÔ‡ÌËË" },
+  { href: "/catalog?type=musician", label: "ÃÛÁ˚Í‡ÌÚ˚" },
+  { href: "/catalog?type=3d-artist", label: "3D-ıÛ‰ÓÊÌËÍË" },
+];
+
 export async function SiteHeader() {
   const user = await getCurrentUser();
   const notifications = user ? await getNotifications(user.id) : [];
-  const unread = notifications.filter((item) => !item.read_at).length;
+  const unread = notifications.filter((n) => !n.is_read).length;
 
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <Link href="/" className="wordmark" aria-label="{sharm} ‚Äî –Ω–∞ –≥–ª–∞–≤–Ω—É—é">
-          {"{sharm}"} <span>–ê–†–•–ò–í –†–ê–ë–û–¢</span>
+        <Link href="/" className="brand" aria-label="{sharm} ó Ì‡ „Î‡‚ÌÛ˛">
+          <span className="brand__mark">{"{sharm}"}</span>
         </Link>
-        <nav className="main-nav" aria-label="–û—Å–Ω–æ–≤–Ω–∞—è –Ω–∞–≤–∏–≥–∞—Ü–∏—è">
-          <Link href="/catalog">–ö–∞—Ç–∞–ª–æ–≥</Link>
-          <Link href="/catalog?sort=new">–ù–æ–≤—ã–µ</Link>
-          <Link href="/catalog?sort=popular">–ü–æ–ø—É–ª—è—Ä–Ω—ã–µ</Link>
-          <Link href="/dashboard">–ö–∞–±–∏–Ω–µ—Ç</Link>
+        <nav className="site-header__nav" aria-label="ŒÒÌÓ‚Ì‡ˇ Ì‡‚Ë„‡ˆËˇ">
+          {nav.map((item) => <Link key={item.href} href={item.href} className="nav-link">{item.label}</Link>)}
         </nav>
-        <div className="header-actions">
-          <AuthControls signedIn={Boolean(user)} displayName={user?.display_name} unread={unread} />
-        </div>
+        <AuthControls signedIn={Boolean(user)} displayName={user?.display_name} unread={unread} />
       </div>
     </header>
   );

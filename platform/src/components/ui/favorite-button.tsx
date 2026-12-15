@@ -1,49 +1,24 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Heart } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
-export function FavoriteButton({
-  profileId, initialFavorite, signedIn, compact = false,
-}: { profileId: string; initialFavorite: boolean; signedIn: boolean; compact?: boolean }) {
-  const [favorite, setFavorite] = useState(initialFavorite);
+export function FavoriteButton({ profileId, initialFavorite, signedIn, compact = false }: { profileId: string; initialFavorite: boolean; signedIn: boolean; compact?: boolean }) {
+  const [fav, setFav] = useState(initialFavorite);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => setReady(true), []);
-
-  async function toggle(event: React.MouseEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!ready || busy) return;
-    if (!signedIn) {
-      window.location.href = "/login?next=" + encodeURIComponent(window.location.pathname);
-      return;
-    }
+  const router = useRouter();
+  async function toggle() {
+    if (!signedIn) { router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
     setBusy(true);
-    const response = await fetch("/api/favorites", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ profileId }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (response.ok) setFavorite(Boolean(data.favorite));
+    const res = await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId }) });
+    const data = await res.json().catch(() => ({}));
     setBusy(false);
+    if (res.ok) setFav(Boolean(data.favorite));
   }
-
   return (
-    <button
-      type="button"
-      className={cn("btn btn--light", compact ? "btn--sm btn--icon" : "btn--sm", favorite && "btn--accent")}
-      onClick={toggle}
-      disabled={!ready || busy}
-      aria-pressed={favorite}
-      aria-label={favorite ? "РЈР±СЂР°С‚СЊ РёР· РёР·Р±СЂР°РЅРЅРѕРіРѕ" : "Р’ РёР·Р±СЂР°РЅРЅРѕРµ"}
-      data-testid={`favorite-${profileId}`}
-    >
-      <Heart size={16} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
-      {!compact && (favorite ? "Р’ РёР·Р±СЂР°РЅРЅРѕРј" : "Р’ РёР·Р±СЂР°РЅРЅРѕРµ")}
+    <button type="button" className={`fav-btn${compact ? " fav-btn--compact" : ""}${fav ? " is-active" : ""}`} aria-pressed={fav} aria-label={fav ? "Убрать из избранного" : "В избранное"} onClick={toggle} disabled={busy}>
+      <Heart size={compact ? 16 : 18} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
+      {!compact && <span>{fav ? "В избранном" : "В избранное"}</span>}
     </button>
   );
 }

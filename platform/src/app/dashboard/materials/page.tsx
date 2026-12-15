@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { MediaLibrary } from "@/components/dashboard/media-library";
-import { requirePageUser } from "@/lib/page-auth";
 import { getMediaAssets } from "@/lib/data/account";
+import { getCurrentUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "РњРѕРё РјР°С‚РµСЂРёР°Р»С‹", robots: { index: false, follow: false } };
-
-export default async function MaterialsPage() {
-  const user = await requirePageUser("/dashboard/materials");
+export default async function DashboardMaterialsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/materials");
   const assets = await getMediaAssets(user.id);
   return (
-    <>
-      <div className="eyebrow">РҐСЂР°РЅРёР»РёС‰Рµ</div>
-      <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)", marginBottom: 10 }}>РњРѕРё РјР°С‚РµСЂРёР°Р»С‹</h1>
-      <p style={{ color: "var(--muted)", maxWidth: "60ch", marginBottom: 28 }}>
-        Р—Р°РіСЂСѓР¶РµРЅРЅС‹Рµ С„Р°Р№Р»С‹ РјРѕР¶РЅРѕ РёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ РІ РїСЂРѕС„РёР»СЏС… Рё РїСЂРѕРµРєС‚Р°С…. РўРёРї Рё СЃРѕРґРµСЂР¶РёРјРѕРµ С„Р°Р№Р»Р° РїСЂРѕРІРµСЂСЏСЋС‚СЃСЏ СЃРµСЂРІРµСЂРѕРј.
-      </p>
+    <div>
+      <div className="eyebrow" style={{ marginBottom: 12 }}>Материалы</div>
+      <h1 className="section__title" style={{ marginBottom: 28 }}>Файлы вашего аккаунта</h1>
+      <p className="section__note" style={{ marginBottom: 24 }}>Это все загруженные вами файлы. Можно загрузить новый файл или удалить лишний.</p>
       <MediaLibrary initialAssets={assets} />
-    </>
+    </div>
   );
 }

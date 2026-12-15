@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { query } from "@/lib/db";
-import { appUrl } from "@/lib/app-url";
+import { appUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 

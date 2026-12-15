@@ -2,8 +2,7 @@ import { ArrowUpRight, Building2, CalendarDays, Music2, Users } from "lucide-rea
 import { AssetImage } from "@/components/ui/asset-image";
 import { FavoriteButton } from "@/components/ui/favorite-button";
 import { CommentsSection } from "@/components/comments/comments-section";
-import type { Viewer } from "@/components/comments/types";
-import { ProfileInfo } from "./profile-info";
+type Viewer = { id: string; displayName: string; role: string } | null;
 import { ProfileProject } from "./profile-project";
 import { formatDate } from "@/lib/utils";
 import type { Comment, ProfileCard, ProfileMember, Project } from "@/types";

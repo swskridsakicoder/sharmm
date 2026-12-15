@@ -1,46 +1,33 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-import { AssetImage } from "@/components/ui/asset-image";
-import { requirePageUser } from "@/lib/page-auth";
+import { redirect } from "next/navigation";
 import { getAllProjectsForUser } from "@/lib/data/projects";
-import { formatShortDate } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/auth/session";
+import { AssetImage } from "@/components/ui/asset-image";
 
-export const metadata: Metadata = { title: "РњРѕРё РїСЂРѕРµРєС‚С‹", robots: { index: false, follow: false } };
-
-export default async function ProjectsPage() {
-  const user = await requirePageUser("/dashboard/projects");
-  const projects = await getAllProjectsForUser(user.id, user.role);
+export default async function DashboardProjectsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/projects");
+  const projects = await getAllProjectsForUser(user.id);
   return (
-    <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 20, marginBottom: 24 }}>
-        <div>
-          <div className="eyebrow">Р Р°Р±РѕС‚С‹</div>
-          <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)" }}>РњРѕРё РїСЂРѕРµРєС‚С‹</h1>
-        </div>
-        <Link className="btn" href="/dashboard/projects/new" data-testid="add-work">Р”РѕР±Р°РІРёС‚СЊ СЂР°Р±РѕС‚Сѓ</Link>
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "end", flexWrap: "wrap", marginBottom: 28 }}>
+        <div><div className="eyebrow" style={{ marginBottom: 12 }}>Мои проекты</div><h1 className="section__title">Работы и кейсы</h1></div>
+        <Link className="btn btn--primary" href="/dashboard/projects/new">Добавить проект</Link>
       </div>
-      <div className="project-admin-list" data-testid="all-projects">
+      <div className="list">
         {projects.map((project) => (
-          <Link className="project-admin-row" key={project.id} href={`/dashboard/profiles/${project.profile_id}/projects/${project.id}`}>
-            <AssetImage assetId={project.cover_asset_id} alt="" className="project-admin-row__image" fallback={project.title} />
-            <div>
-              <strong>{project.title}</strong>
-              <div className="eyebrow" style={{ marginTop: 4 }}>
-                {project.profile_name} В· {project.kind.toUpperCase()} В· {formatShortDate(project.updated_at)}
+          <Link key={project.id} href={`/dashboard/profiles/${project.profile_id}/projects/${project.id}`} className="list__row">
+            <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+              <div style={{ width: 84, height: 64, borderRadius: 6, overflow: "hidden", background: "#eceae6", flex: "none" }}>
+                <AssetImage src={project.cover_url} alt={project.title} preset="cover-atlas" width={168} height={128} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </div>
+              <div><div className="list__title">{project.title}</div><div className="muted">{project.profile_name} · {project.is_published ? "опубликован" : "черновик"}</div></div>
             </div>
+            <div className="eyebrow">Открыть</div>
           </Link>
         ))}
-        {!projects.length && (
-          <div className="empty">
-            <div className="empty__title">Р Р°Р±РѕС‚ РїРѕРєР° РЅРµС‚</div>
-            Р”РѕР±Р°РІСЊС‚Рµ РїРµСЂРІСѓСЋ СЂР°Р±РѕС‚Сѓ вЂ” РѕРЅР° РїРѕСЏРІРёС‚СЃСЏ РЅР° СЃС‚СЂР°РЅРёС†Рµ РІР°С€РµРіРѕ РїСЂРѕС„РёР»СЏ.
-            <div style={{ marginTop: 18 }}>
-              <Link className="btn btn--sm" href="/dashboard/projects/new">Р”РѕР±Р°РІРёС‚СЊ СЂР°Р±РѕС‚Сѓ</Link>
-            </div>
-          </div>
-        )}
+        {!projects.length && <div className="empty">Проектов пока нет.</div>}
       </div>
-    </>
+    </div>
   );
 }

@@ -1,18 +1,17 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
 import { NotificationsPanel } from "@/components/dashboard/notifications-panel";
-import { requirePageUser } from "@/lib/page-auth";
 import { getNotifications } from "@/lib/data/account";
 
-export const metadata: Metadata = { title: "РЈРІРµРґРѕРјР»РµРЅРёСЏ", robots: { index: false, follow: false } };
-
-export default async function NotificationsPage() {
-  const user = await requirePageUser("/dashboard/notifications");
+export default async function DashboardNotificationsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/notifications");
   const notifications = await getNotifications(user.id);
   return (
-    <>
-      <div className="eyebrow">РђРєС‚РёРІРЅРѕСЃС‚СЊ</div>
-      <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)", marginBottom: 28 }}>РЈРІРµРґРѕРјР»РµРЅРёСЏ</h1>
-      <NotificationsPanel initialNotifications={notifications} />
-    </>
+    <div>
+      <div className="eyebrow" style={{ marginBottom: 12 }}>Уведомления</div>
+      <h1 className="section__title" style={{ marginBottom: 28 }}>Что нового</h1>
+      <NotificationsPanel initialItems={notifications} />
+    </div>
   );
 }
