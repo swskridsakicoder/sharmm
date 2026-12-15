@@ -1,65 +1,55 @@
-export function appUrl() {
-  const raw = process.env.APP_URL?.trim() || process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim() || "http://localhost:3000";
-  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  return withProtocol.replace(/\/$/, "");
+import { clsx, type ClassValue } from "clsx";
+import { appUrl } from "@/lib/app-url";
+
+export function cn(...inputs: ClassValue[]) {
+  return clsx(inputs);
 }
 
-export function absoluteUrl(path: string) {
-  return `${appUrl()}${path.startsWith("/") ? path : `/${path}`}`;
-}
+const translit: Record<string, string> = {
+  –∞: "a", –±: "b", –≤: "v", –≥: "g", –¥: "d", –µ: "e", —ë: "e", –∂: "zh", –∑: "z", –∏: "i",
+  –π: "y", –∫: "k", –ª: "l", –º: "m", –Ω: "n", –æ: "o", –ø: "p", —Ä: "r", —Å: "s", —Ç: "t",
+  —É: "u", —Ñ: "f", —Ö: "h", —Ü: "c", —á: "ch", —à: "sh", —â: "sch", —ä: "", —ã: "y", —å: "",
+  —ç: "e", —é: "yu", —è: "ya", “ë: "g", —î: "ye", —ñ: "i", —ó: "yi",
+};
 
-export function cn(...values: Array<string | false | null | undefined>) {
-  return values.filter(Boolean).join(" ");
-}
-
-export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
-}
-
-export function formatCompactDate(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
-}
-
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+export function slugify(input: string): string {
+  const normalized = input.toLowerCase().trim();
+  const mapped = normalized
+    .split("")
+    .map((char) => translit[char] ?? (/[a-z0-9]/.test(char) ? char : "-"))
     .join("");
+  return mapped.replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "item";
 }
 
-export function slugify(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/∏/g, "e")
-    .replace(/È/g, "i")
-    .replace(/[¸˙]/g, "")
-    .replace(/[^a-z0-9‡-ˇ\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .replace(/[‡-ˇ]/g, (char) => {
-      const map: Record<string, string> = {
-        ‡: "a", ·: "b", ‚: "v", „: "g", ‰: "d", Â: "e", Ê: "zh", Á: "z", Ë: "i", Í: "k", Î: "l", Ï: "m",
-        Ì: "n", Ó: "o", Ô: "p", : "r", Ò: "s", Ú: "t", Û: "u", Ù: "f", ı: "h", ˆ: "ts", ˜: "ch", ¯: "sh",
-        ˘: "sch", ˚: "y", ˝: "e", ˛: "yu", ˇ: "ya",
-      };
-      return map[char] ?? char;
-    })
-    .slice(0, 64);
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return "";
+  const date = typeof value === "string" ? new Date(value) : value;
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
-export function uniqueSlug(base: string, taken: Set<string>) {
-  const clean = slugify(base) || "profile";
-  if (!taken.has(clean)) return clean;
-  let i = 2;
-  while (taken.has(`${clean}-${i}`)) i += 1;
-  return `${clean}-${i}`;
+export function formatShortDate(value: string | Date | null | undefined): string {
+  if (!value) return "";
+  const date = typeof value === "string" ? new Date(value) : value;
+  return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" }).format(date);
 }
 
-export function truncate(text: string, max = 140) {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).trimEnd()}Ö`;
+export function formatCount(value: number): string {
+  if (value < 1000) return String(value);
+  if (value < 1_000_000) return `${(value / 1000).toFixed(1).replace(".0", "")} —Ç—ã—Å.`;
+  return `${(value / 1_000_000).toFixed(1).replace(".0", "")} –º–ª–Ω`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} –ë`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} –ö–ë`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace(".0", "")} –ú–ë`;
+}
+
+export function safeNext(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
+}
+
+export function absoluteUrl(pathname: string): string {
+  return `${appUrl()}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
 }

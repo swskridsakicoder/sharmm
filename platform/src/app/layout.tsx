@@ -1,28 +1,45 @@
-import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Literata } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { appUrl } from "@/lib/utils";
-
-const body = IBM_Plex_Sans({ subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"], variable: "--font-body", display: "swap", weight: ["400", "500", "600", "700"] });
-const display = Literata({ subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"], variable: "--font-display", display: "swap", weight: ["400", "500", "600", "700"] });
-const mono = IBM_Plex_Mono({ subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"], variable: "--font-mono", display: "swap", weight: ["400", "500"] });
+import { appUrl } from "@/lib/app-url";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: "{sharm} — портфолио креативных профессионалов", template: "%s — {sharm}" },
-  description: "Платформа-портфолио для компаний, музыкантов, 3D-художников и креативных команд. Реальные профили, проекты и контакты.",
-  openGraph: { title: "{sharm}", description: "Портфолио креативных профессионалов и компаний.", type: "website", locale: "ru_RU" },
+  title: { default: "{sharm} вЂ” РєРѕРјРїР°РЅРёРё, Р°РІС‚РѕСЂС‹, СЂР°Р±РѕС‚С‹", template: "%s вЂ” {sharm}" },
+  description: "{sharm} вЂ” РєР°С‚Р°Р»РѕРі РєРѕРјРїР°РЅРёР№, РјСѓР·С‹РєР°РЅС‚РѕРІ, 3D-С…СѓРґРѕР¶РЅРёРєРѕРІ Рё С‚РІРѕСЂС‡РµСЃРєРёС… СЃРїРµС†РёР°Р»РёСЃС‚РѕРІ. РџСЂРѕС„РёР»Рё, РїСЂРѕРµРєС‚С‹, РѕР±СЃСѓР¶РґРµРЅРёСЏ Рё РёР·Р±СЂР°РЅРЅРѕРµ.",
+  applicationName: "{sharm}",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ru_RU",
+    siteName: "{sharm}",
+    title: "{sharm} вЂ” РєРѕРјРїР°РЅРёРё, Р°РІС‚РѕСЂС‹, СЂР°Р±РѕС‚С‹",
+    description: "{sharm} вЂ” РєР°С‚Р°Р»РѕРі РєРѕРјРїР°РЅРёР№, РјСѓР·С‹РєР°РЅС‚РѕРІ, 3D-С…СѓРґРѕР¶РЅРёРєРѕРІ Рё С‚РІРѕСЂС‡РµСЃРєРёС… СЃРїРµС†РёР°Р»РёСЃС‚РѕРІ.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "{sharm} вЂ” РєРѕРјРїР°РЅРёРё, Р°РІС‚РѕСЂС‹, СЂР°Р±РѕС‚С‹",
+    description: "{sharm} вЂ” РєР°С‚Р°Р»РѕРі РєРѕРјРїР°РЅРёР№, РјСѓР·С‹РєР°РЅС‚РѕРІ, 3D-С…СѓРґРѕР¶РЅРёРєРѕРІ Рё С‚РІРѕСЂС‡РµСЃРєРёС… СЃРїРµС†РёР°Р»РёСЃС‚РѕРІ.",
+  },
+  robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f3f0e8",
+  colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className={`${body.variable} ${display.variable} ${mono.variable}`}>
+    <html lang="ru">
       <body>
-        <a className="skip-link" href="#content">К содержанию</a>
+        <a className="skip-link" href="#main-content">РџРµСЂРµР№С‚Рё Рє СЃРѕРґРµСЂР¶РёРјРѕРјСѓ</a>
         <SiteHeader />
-        <main id="content">{children}</main>
+        <main id="main-content">{children}</main>
         <SiteFooter />
       </body>
     </html>

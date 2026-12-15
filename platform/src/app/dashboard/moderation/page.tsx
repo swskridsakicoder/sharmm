@@ -1,19 +1,21 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { ModerationPanel } from "@/components/dashboard/moderation-panel";
-import { getCurrentUser } from "@/lib/auth/session";
+import { requirePageUser } from "@/lib/page-auth";
 import { getModerationComments, getReports } from "@/lib/data/account";
 
-export default async function DashboardModerationPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/dashboard/moderation");
+export const metadata: Metadata = { title: "РњРѕРґРµСЂР°С†РёСЏ", robots: { index: false, follow: false } };
+
+export default async function ModerationPage() {
+  const user = await requirePageUser("/dashboard/moderation");
   if (user.role !== "admin") redirect("/dashboard");
-  const [comments, reports] = await Promise.all([getModerationComments(user.id, user.role), getReports(user.id, user.role)]);
+  const [reports, comments] = await Promise.all([getReports(user.id), getModerationComments(user.id)]);
   return (
-    <div>
-      <div className="eyebrow" style={{ marginBottom: 12 }}>Модерация</div>
-      <h1 className="section__title" style={{ marginBottom: 28 }}>Жалобы и комментарии</h1>
-      <p className="section__note" style={{ marginBottom: 24 }}>Скрывайте проблемные комментарии и закрывайте жалобы. Доступно только администратору.</p>
-      <ModerationPanel initialComments={comments} initialReports={reports} />
-    </div>
+    <>
+      <div className="eyebrow">РђРґРјРёРЅРёСЃС‚СЂР°С†РёСЏ</div>
+      <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)", marginBottom: 10 }}>РњРѕРґРµСЂР°С†РёСЏ</h1>
+      <p style={{ color: "var(--muted)", marginBottom: 28 }}>Р–Р°Р»РѕР±С‹ Рё РєРѕРјРјРµРЅС‚Р°СЂРёРё. Р’Р»Р°РґРµР»СЊС†С‹ РїСЂРѕС„РёР»РµР№ РЅРµ РјРѕРіСѓС‚ СѓРґР°Р»СЏС‚СЊ С‡СѓР¶РёРµ СЃРѕРѕР±С‰РµРЅРёСЏ.</p>
+      <ModerationPanel reports={reports} comments={comments} />
+    </>
   );
 }

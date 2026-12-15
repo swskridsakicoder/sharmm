@@ -1,26 +1,42 @@
 "use client";
-import { useState } from "react";
+
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { ProfileStatus } from "@/types";
 
-const labels = { draft: "��������", public: "���������", hidden: "�����" } as const;
-
-export function ProfileStatusControl({ profileId, status }: { profileId: string; status: "draft" | "public" | "hidden" }) {
-  const [value, setValue] = useState(status);
-  const [busy, setBusy] = useState(false);
+export function ProfileStatusControl({ profileId, status }: { profileId: string; status: ProfileStatus }) {
   const router = useRouter();
-  async function change(next: "draft" | "public" | "hidden") {
-    setValue(next); setBusy(true);
-    const res = await fetch(`/api/profile/${profileId}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }) });
+  const [value, setValue] = useState<ProfileStatus>(status);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => setReady(true), []);
+
+  async function change(next: ProfileStatus) {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError("");
+    const response = await fetch(`/api/profile/${profileId}/status`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: next }),
+    });
+    if (response.ok) setValue(next);
+    else setError("Не удалось изменить статус");
     setBusy(false);
-    if (!res.ok) { setValue(status); return; }
     router.refresh();
   }
+
   return (
-    <label className="status-control">
-      <span className="sr-only">������</span>
-      <select value={value} onChange={(e) => change(e.target.value as typeof status)} disabled={busy}>
-        {Object.entries(labels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+    <div>
+      <select aria-label="Статус профиля" value={value} disabled={!ready || busy} onChange={(event) => change(event.target.value as ProfileStatus)}
+        data-testid={`status-${profileId}`}>
+        <option value="draft">Черновик</option>
+        <option value="public">Опубликован</option>
+        <option value="hidden">Скрыт</option>
       </select>
-    </label>
+      {error && <span className="field__error" role="alert">{error}</span>}
+    </div>
   );
 }

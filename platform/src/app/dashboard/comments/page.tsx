@@ -1,30 +1,30 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { requirePageUser } from "@/lib/page-auth";
 import { getMyComments } from "@/lib/data/comments";
-import { getCurrentUser } from "@/lib/auth/session";
-import { formatCompactDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
-export default async function DashboardCommentsPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/dashboard/comments");
+export const metadata: Metadata = { title: "РњРѕРё РєРѕРјРјРµРЅС‚Р°СЂРёРё", robots: { index: false, follow: false } };
+
+export default async function CommentsPage() {
+  const user = await requirePageUser("/dashboard/comments");
   const comments = await getMyComments(user.id);
   return (
-    <div>
-      <div className="eyebrow" style={{ marginBottom: 12 }}>Мои комментарии</div>
-      <h1 className="section__title" style={{ marginBottom: 28 }}>Где вы участвовали</h1>
-      <div className="list">
+    <>
+      <div className="eyebrow">РћР±СЃСѓР¶РґРµРЅРёСЏ</div>
+      <h1 style={{ fontSize: "clamp(36px, 5vw, 64px)", marginBottom: 24 }}>РњРѕРё РєРѕРјРјРµРЅС‚Р°СЂРёРё</h1>
+      <div data-testid="my-comments">
         {comments.map((comment) => (
-          <Link key={comment.id} href={`/${comment.type_slug}/${comment.profile_slug}#comment-${comment.id}`} className="list__row" style={{ alignItems: "start" }}>
-            <div>
-              <div className="list__title">{comment.profile_name}</div>
-              <div style={{ marginTop: 8, color: "var(--muted)" }}>{comment.body.slice(0, 180)}</div>
-              <div className="muted" style={{ marginTop: 8 }}>{formatCompactDate(comment.created_at)}{comment.edited_at ? " · изменён" : ""}</div>
+          <article className="notice" key={comment.id} style={{ marginBottom: 12 }}>
+            <p>{comment.body}</p>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 12 }}>
+              <Link className="eyebrow" href={`/${comment.type_slug}/${comment.profile_slug}#comment-${comment.id}`}>{comment.profile_name}</Link>
+              <span className="eyebrow">{formatDate(comment.created_at)} В· {comment.status}</span>
             </div>
-            <div className="eyebrow">+{comment.likes_count}</div>
-          </Link>
+          </article>
         ))}
-        {!comments.length && <div className="empty">Вы ещё не оставляли комментарии.</div>}
+        {!comments.length && <div className="empty">Р’С‹ РµС‰С‘ РЅРµ РѕСЃС‚Р°РІР»СЏР»Рё РєРѕРјРјРµРЅС‚Р°СЂРёРё.</div>}
       </div>
-    </div>
+    </>
   );
 }

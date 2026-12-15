@@ -1,5 +1,8 @@
 /** @type {import("next").NextConfig} */
 const config = {
+  outputFileTracingIncludes: {
+    "/api/presets/claim": ["./public/presets/**/*"],
+  },
   serverExternalPackages: ["@electric-sql/pglite"],
   images: {
     remotePatterns: [

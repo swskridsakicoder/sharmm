@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CommentNode } from "./comment-node";
-type Viewer = { id: string; displayName: string; role: string } | null;
+import type { Viewer } from "./types";
 import type { Comment } from "@/types";
 
 /** Обсуждение профиля: форма, сортировка и список комментариев. */

@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { parseJson, jsonError, requireAuth } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { findPreset, presetBytes } from "@/lib/presets";
+import { findPreset } from "@/lib/presets";
 import { storeBytes } from "@/lib/storage";
 import type { MediaAsset } from "@/types";
 
@@ -16,10 +18,9 @@ export async function POST(request: Request) {
   const parsed = await parseJson(request, schema);
   if (!parsed.ok) return parsed.response;
   const preset = findPreset(parsed.data.presetId);
-  if (!preset) return jsonError("Шаблон не найден", 404);
+  if (!preset) return jsonError("РЁР°Р±Р»РѕРЅ РЅРµ РЅР°Р№РґРµРЅ", 404);
 
-  const bytes = presetBytes(preset.id);
-  if (!bytes) return jsonError("Шаблон не найден", 404);
+  const bytes = await readFile(path.join(process.cwd(), "public", "presets", preset.path));
   const key = `presets/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.svg`;
   await storeBytes(key, bytes);
   const rows = await query<MediaAsset>(
