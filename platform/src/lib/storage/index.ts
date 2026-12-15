@@ -82,14 +82,24 @@ function textStarts(bytes: Buffer, value: string) {
 }
 
 let s3: S3Client | null = null;
+function s3Config() {
+  return {
+    endpoint: process.env.S3_ENDPOINT || process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL || undefined,
+    region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-1",
+    bucket: process.env.S3_BUCKET || process.env.AWS_BUCKET_NAME,
+    accessKeyId: process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY,
+  };
+}
 function getS3() {
   if (!s3) {
+    const config = s3Config();
     s3 = new S3Client({
-      endpoint: process.env.S3_ENDPOINT || undefined,
-      region: process.env.S3_REGION || "us-east-1",
-      forcePathStyle: Boolean(process.env.S3_ENDPOINT),
-      credentials: process.env.S3_ACCESS_KEY_ID
-        ? { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "" }
+      endpoint: config.endpoint,
+      region: config.region,
+      forcePathStyle: Boolean(config.endpoint),
+      credentials: config.accessKeyId
+        ? { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey || "" }
         : undefined,
     });
   }
@@ -104,7 +114,7 @@ function localPath(key: string) {
 export async function storeBytes(key: string, bytes: Buffer): Promise<void> {
   assertRemoteStorage();
   if (process.env.STORAGE_DRIVER === "S3") {
-    const bucket = process.env.S3_BUCKET;
+    const bucket = s3Config().bucket;
     if (!bucket) throw new Error("S3_BUCKET не задан");
     await getS3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes }));
     return;
@@ -117,7 +127,7 @@ export async function storeBytes(key: string, bytes: Buffer): Promise<void> {
 export async function readBytes(key: string): Promise<Buffer> {
   assertRemoteStorage();
   if (process.env.STORAGE_DRIVER === "S3") {
-    const bucket = process.env.S3_BUCKET;
+    const bucket = s3Config().bucket;
     if (!bucket) throw new Error("S3_BUCKET не задан");
     const result = await getS3().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     const chunks: Buffer[] = [];
@@ -153,7 +163,7 @@ export async function deleteAsset(asset: MediaAsset, ownerId: string): Promise<v
   await query("delete from media_assets where id = $1::uuid", [asset.id], { userId: ownerId, role: "user" });
   if (process.env.STORAGE_DRIVER === "S3") {
     const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
-    await getS3().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: asset.storage_key }));
+    await getS3().send(new DeleteObjectCommand({ Bucket: s3Config().bucket, Key: asset.storage_key }));
   } else {
     const { unlink } = await import("node:fs/promises");
     await unlink(localPath(asset.storage_key)).catch(() => {});
